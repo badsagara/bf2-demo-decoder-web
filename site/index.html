@@ -1290,7 +1290,7 @@ body.mbar-on { padding-bottom: 72px; }
 (() => {
 'use strict';
 // the viewer's version: shown next to the name in the header; the build scripts name the zips after it
-const APP_VERSION = 'v273';
+const APP_VERSION = 'v274';
 // (v196) the admins' part of the page (server/admin-round.js: the hints for admins and all that goes with them) is not in
 // this page: the admin server hands it over once an admin has logged in (adminLoad, the Admin tab), and it puts here what
 // the page calls
@@ -1579,6 +1579,11 @@ const THROW_FOR = { Grenade: /grenade|^GP-\d|^M203$/i, SRAW: /SRAW|RPG/i, Eryx: 
 // - a placed charge of his (an AT mine, a claymore, C4: its blast) went off by the victim (12 m) within 1 s of the kill
 //   and the hand-held weapon named could not have done it - he sat in a vehicle, the victim did, or he was 60 m+ off:
 //   the kill is the charge's (e.via: [the name, the id] the game gave). 27 rounds: 3 of 252 charge kills named otherwise;
+//   (v274, Sagara: shawiniguner's "AK-101 294 m" No spread, Karkand 01.11 20:18 - he had died and spawned a sniper 300 m
+//   off 1.6 s before; =OLD= Bismuthshock fell from full health 8 m from his claymore, which went from where it lay 0.5 s
+//   later; the demo has no blast of it) or a charge of his went from where it lay there within 1 s of the kill (charge
+//   events' until), he 60 m+ off and no press of his in the 1.5 s before - 26 demos, 11,646 kills: 3 such (AK-101 294 m,
+//   M249 194 m, AK-47 173 m, a claymore 4-8 m off each); every other kill by a gone charge of his within 60 m of him;
 // - a hand-held weapon named while he sat in a vehicle (5329 of 351 294 such kills in the archive: up to 2.2 km, from
 //   a jet - an AT mine, a vehicle he had set burning) or a vehicle's weapon while he was on foot (he had bailed out:
 //   AH-1Z Hellfire 1215 m, the Vehicles record): no distance (e.noDist 'veh' / 'foot');
@@ -1604,6 +1609,7 @@ function killFix(events, pidx, C, players, again, fog) {
   const frameAt = tt => { if (!F || T[0] > tt) return -1; let lo = 0, hi = F - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (T[m] <= tt) lo = m; else hi = m - 1; } return lo; };
   const hand = w => w >= 5357 && w <= 5493, vehW = w => w >= 4200 && w <= 5300;
   const blasts = events.filter(e => e.type === 'blast' && CHARGE[e.kind] && e.x != null), thrown = events.filter(e => e.type === 'throw' && e.path?.length && TF[e.kind]);
+  const gone = events.filter(e => e.type === 'charge' && CHARGE[e.kind] && e.until != null && e.x != null);   // (v274: where it lay, until it went)
   for (const e of events) {
     if (e.type !== 'kill') continue;
     if (again) { delete e.dist; delete e.noDist; delete e.noRec; delete e.from; delete e.seat; if (Array.isArray(e.via)) { [e.weapon, e.wid] = e.via; delete e.via; } }
@@ -1612,7 +1618,10 @@ function killFix(events, pidx, C, players, again, fog) {
     const a = k * n + ki, b = k * n + vi, kVeh = !!(VT && VT[a]), vVeh = !!(VT && VT[b]), dNow = Math.hypot(X[a] - X[b], Y[a] - Y[b], hh(a) - hh(b));
     if (e.wid && hand(e.wid) && !PLACED.has(e.wid)) {   // (a placed charge of his)
       const ex = e.x ?? X[b], ey = e.y ?? Y[b], bl = blasts.find(q => q.by === e.killer && Math.abs(q.t - e.t) <= 1 && Math.hypot(q.x - ex, q.y - ey) <= 12);
-      if (bl && (kVeh || vVeh || dNow > 60)) { e.via = [e.weapon, e.wid]; [e.wid, e.weapon] = CHARGE[bl.kind]; }
+      // (v274) no blast: a charge of his gone from there - only with him 60 m+ off and no press of his in the 1.5 s before
+      // (a rocket of his by a vehicle takes his claymore with it: d3m0n's SRAW at 6 m, Karkand 13.10 13:37)
+      const gc = !bl && dNow > 60 && !(players[ki]?.fire || []).some(f => f[0] >= e.t - 1.5 && f[0] <= e.t + 0.05) ? gone.find(q => q.by === e.killer && q.t < e.t && Math.abs(q.until - e.t) <= 1 && Math.hypot(q.x - ex, q.y - ey) <= 12) : null;
+      if ((bl && (kVeh || vVeh || dNow > 60)) || gc) { e.via = [e.weapon, e.wid]; [e.wid, e.weapon] = CHARGE[(bl || gc).kind]; }
     }
     if (PLACED.has(e.wid)) continue;
     if (e.wid && hand(e.wid) && kVeh) { e.noDist = 'veh'; continue; }

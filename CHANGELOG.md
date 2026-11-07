@@ -5,6 +5,25 @@ update the server does by itself whatever a version needs: decoding again when t
 every round up again when the round summaries changed (`SUM_V`), and the background analysis going over every round again
 when the hint rules changed (`HINTS_V`).
 
+## v274
+
+**A kill by a charge the demo has no blast for, and AT mines / C4 that went** (Sagara: «Так, робимо обидва» - two wrong
+hints, Karkand 01.11 20:18 and 06.11 21:17). No decoder change (`d38e19bde4`); the round summaries version 21 and the
+hint rules version 30 (the server sums the rounds up and looks at them again by itself).
+
+- **No spread**, shawiniguner "AK-101 294 m": he had died and spawned a sniper 300 m off 1.6 s before; =OLD= Bismuthshock
+  fell from full health 8 m from his claymore, which went from where it lay 0.5 s later - the demo has no blast of it, so
+  the game's name for the kill (the gun he held last) stood. Now a placed charge of the killer that goes from where it lay
+  within 1 s of the kill and 12 m of the victim makes it the charge's kill, as its blast did since v221, when he was 60 m+
+  off and pressed nothing in the 1.5 s before (a rocket of his by a vehicle takes his claymore with it). 26 test demos (11,646 kills): 3 such kills (also M249 194 m and AK-47
+  173 m), all claymore kills now - in the kill feed and the statistics too.
+- **Ammo**, davidsepul "11 × AT mine in one life": 4 of his mines went (blown, destroyed) before he laid more, and twice he
+  laid a 6th while 5 lay and the oldest went that very moment (the game keeps 5 of a man's in the world). Now AT mines and
+  C4 of his that went before he laid more are not counted - those gone at the moment of a launch of his still are (endless
+  mines would go so): 7, no hint. 26 test demos: 16 engineers' lives over 5 mines with nothing else near - the mines that
+  went explain every one past the 5 but those 6th-while-5 ones. Claymores stay as they were.
+- The 26 test demos: those two hints gone, the 3 kills in the Claymore kills list (a list, not a hint), nothing else.
+
 ## v273
 
 **Ammo: a revive gives the kit back full** (Sagara: «Давай варіант 1» - two wrong hints on Karkand 05.11 19:32). No

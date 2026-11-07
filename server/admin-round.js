@@ -1,7 +1,7 @@
-// BF2 Round Replay v273 - the admins' part of the page (server/splitpage.mjs wrote it from src/index.html: do not edit here).
+// BF2 Round Replay v274 - the admins' part of the page (server/splitpage.mjs wrote it from src/index.html: do not edit here).
 // Handed over by admin.mjs only to a logged-in admin; the page runs it with its own names in sight (adminEval).
-const ADM_V = 'v273';
-// ---- part 1 (page line 7343) ----
+const ADM_V = 'v274';
+// ---- part 1 (page line 7352) ----
 // ---------- for admins ----------
 // Moments an admin may want to look at - hints, not proof (the panel says so; shown to everyone, Sagara's choice, v106).
 // Small-arms kills of a soldier on foot (knife and defibrillator left out) for the first three:
@@ -33,7 +33,7 @@ const ADM_V = 'v273';
 //   / 0.83 s), and kills by one shot weapon closer together than it fires (tank cannon 30 a minute: 1.5 s; bolt-action
 //   rifles L96A1 / M24 / M95: 1 s, the rounds' fastest 3.6; pump shotguns 60 a minute: 0.6 s) - kills within 0.3 s of
 //   each other are one shot (a shell, a shotgun blast).
-// - ammo: more launched in one life (from a spawn to the next; v273: or from his revive) than twice what the kit holds, with no ammo bag dropped
+// - ammo: more launched in one life (from a spawn to the next; v273: or from his revive; v274: AT mines / C4 of his that went back) than twice what the kit holds, with no ammo bag dropped
 //   within 15 m of him in that life (v170: and the commander's supply crates - crateVisits; the rounds' most without a
 //   bag: grenades 7, SRAW 6, Eryx 7, claymores 4, C4 5, AT mines 9).
 // - through smoke: a small-arms kill whose line ran through a dense smoke cloud (smokeBlocks) for the 1 s before it.
@@ -84,7 +84,7 @@ function kitSpots(R) {
 // most (rounds decoded before v124 only have where it was thrown: 15 m round that, as before); a support holding his
 // ammo bag (kit item, slot 5) fills up everyone within 4 m (ammo.abilityRadius) - each time one comes that near counts.
 // (v170: the commander's supply crates are counted too - crateVisits)
-// ---- part 2 (page line 7428) ----
+// ---- part 2 (page line 7437) ----
 function ammoBags(R, i, t0, t1) {
   // (v255: the cost - asked twice for each life, and each 0.2 s step a whole playerAt: kept, and his place alone worked
   // out as playerAt does it, the frames found going forward)
@@ -104,7 +104,7 @@ function ammoBags(R, i, t0, t1) {
   }
   M.set(key, n); return n;
 }
-// ---- part 3 (page line 7485) ----
+// ---- part 3 (page line 7494) ----
 const slotAt = (p, tt) => { let v = null; for (const [ts, s] of p.items || []) { if (ts > tt) break; v = s; } return v; };
 // (v170) the commander's supply crates (raw.crates: where each landed, until it broke or emptied): every 20 s soldier
 // i spent within CRATE_R of one (the crate's radius 5 m, Weapons/Handheld/supply_crate: it refills ammo and heals,
@@ -178,16 +178,25 @@ function cheatHints(R) {
   const lifeOf = (i, tt) => { let s = 0; for (const [ts] of R.players[i].kits || []) { if (ts > tt + 0.05) break; s = ts; } for (const rt of revOf.get(R.players[i].id) || []) { if (rt > tt + 0.05) break; if (rt > s) s = rt; } return s; };
   for (const e of ev) {
     if (e.type !== 'throw' || !e.by || KIT_HOLDS[e.kind] == null) continue; const i = pid(e.by); if (i === undefined) continue;
-    const k = e.by + '|' + lifeOf(i, e.t) + '|' + e.kind; let L = lives.get(k); if (!L) lives.set(k, L = { i, by: e.by, kind: e.kind, t0: lifeOf(i, e.t), n: 0, first: e.t, last: e.t }); L.n++; L.last = e.t;
+    const k = e.by + '|' + lifeOf(i, e.t) + '|' + e.kind; let L = lives.get(k); if (!L) lives.set(k, L = { i, by: e.by, kind: e.kind, t0: lifeOf(i, e.t), n: 0, first: e.t, last: e.t, T: [] }); L.n++; L.last = e.t; L.T.push(e.t);
   }
+  // (v274, Sagara: davidsepul, Karkand 06.11 21:17 - "11 × AT mine in one life": 4 of his mines went (blown, destroyed)
+  // before he laid more, and twice he laid a 6th while 5 lay and the oldest went that very moment. 26 demos: 16 engineers'
+  // lives over 5 mines with no other source - "a mine of his that went comes back" explains every mine past the 5 but 8,
+  // and those 8 were each a 6th laid while 5 lay, the oldest gone at once (=*_*= Pvt.TapakaH 8 in 16 s); C4 the same
+  // (derB0ehseMann 10 in a life: his C4 that went explain all 5 past the kit); claymores not (as many unexplained). So AT mines and C4
+  // of his that went from where they lay before his last launch count back - not those gone at the moment of a launch
+  // of his: the game's 5 in the world taking the oldest, as a cheat's endless mines would make them go.)
+  const BACK = new Set(['AT mine', 'C4']), CHG = ev.filter(e => e.type === 'charge' && BACK.has(e.kind) && e.until != null);
   for (const L of lives.values()) {
-    if (L.n <= KIT_HOLDS[L.kind] * AMMO_X) continue;
+    L.back = BACK.has(L.kind) ? CHG.filter(c => c.by === L.by && c.kind === L.kind && c.t >= L.t0 - 0.5 && c.t < L.last && c.until < L.last - 0.3 && !L.T.some(x => Math.abs(x - c.until) <= 0.3)).length : 0;
+    if (L.n - L.back <= KIT_HOLDS[L.kind] * AMMO_X) continue;
     // (kits: his own if it carries it, and one for each place he may have picked one up)
     const own = KIT_CARRY[L.kind].includes(kitNow(R.players[L.i], L.t0)) ? 1 : 0, picks = kitPicks(R, L.i, L.kind, L.t0, L.last);
     const bagsN = ammoBags(R, L.i, L.t0, L.last), sup = supportNear(R, L.i, L.t0, L.last), crates = crateVisits(R, L.i, L.t0, L.last), kits = Math.max(1, own + picks + bagsN + sup + crates);
-    if (L.n <= KIT_HOLDS[L.kind] * AMMO_X * kits) continue;
+    if (L.n - L.back <= KIT_HOLDS[L.kind] * AMMO_X * kits) continue;
     const q = playerAt(L.i, L.last), rev = (revOf.get(L.by) || []).includes(L.t0) ? L.t0 : null;
-    out.push({ t: L.first, kind: 'ammo', adm: true, actor: L.by, what: L.kind, n: L.n, holds: KIT_HOLDS[L.kind], kits, picks, bags: bagsN, sup, crates, span: L.last - L.first, rev, x: q.x, y: q.y });
+    out.push({ t: L.first, kind: 'ammo', adm: true, actor: L.by, what: L.kind, n: L.n, holds: KIT_HOLDS[L.kind], kits, picks, bags: bagsN, sup, crates, back: L.back, span: L.last - L.first, rev, x: q.x, y: q.y });
   }
   // through smoke: small-arms kills on foot. Beyond the fog: (v213, Sagara: "вбивства за відстанню видимості - не з мін,
   // клейморів, AA ракет, TV missile, але з техніки рахуються") every kill with a known weapon, on foot or from a vehicle,
@@ -1237,7 +1246,7 @@ function moreHints(R) {
 // some way of the game, not a hack; the other 6 were 15-120 s at 85-397 m up, 10-23 m/s across - two soldiers on SiC's
 // infantry-only Karkand, the same two with the most unlikely headshots - so FLY_T 8 s)
 let CLIP_N = 15, CLIP_P = 10, FLY_H = 5, FLY_T = 8, FLY_V = 2, FLY_VZ = -1;
-// ---- part 4 (page line 8623) ----
+// ---- part 4 (page line 8641) ----
 function solidAt(D, x, y, z, OFF) {
   const c = gridCell(D, x, y); if (c < 0) return false; const z10 = z * 10;
   for (let m = D.cs[c], b = D.cs[c + 1]; m < b; m++) if (D.sp[2 * m] <= z10 && D.sp[2 * m + 1] >= z10 && !(OFF && spanOut(OFF, m))) return true;
@@ -1340,7 +1349,7 @@ function geoScan(R, done) {
 //   fired, so many hits that the odds against the round's other TV gunners are under TV_P (v184: against every TV
 //   gunner's share, TV_RATE 0.383 of 5596 missiles in 168 rounds; TV_P 1e-5).
 let SPAM_60 = 30, SPAM_10 = 12, FLAG_X = 2, ART_GAP = 50, ART_BURST = 5, ART_ROF = 1.7, GUIDE_V = 5, GUIDE_N = 3, GUIDE_ERR = 0.5, GUIDE_NOSE = 0.25, GUIDE_LAST = 0.25, GUIDE_LN = 5, TV_N = 8, TV_P = 1e-5, TV_RATE = 0.383;
-// ---- part 5 (page line 8884) ----
+// ---- part 5 (page line 8902) ----
 // (v149) did player i command his side at tt? The commander spots from his screen - anyone anywhere, many at a time, with
 // no line of sight (2F4Y Dalian 09:08: 309 of the round's 810 spots, both "Spot spam" hints were commanders' - Sagara:
 // "Враховувати що спот командером може бути більший ніж простого піхотинця і не заносити його в for admins")
@@ -1644,7 +1653,7 @@ function aimHints(R) {
   }
   return out;
 }
-// ---- part 6 (page line 9190) ----
+// ---- part 6 (page line 9208) ----
 let admFilter = 'all';
 // chance of k or more of n with rate p
 const binTail = (k, n, p) => { let s = 0, c = 1; for (let j = 0; j <= n; j++) { if (j > 0) c = c * (n - j + 1) / j; if (j >= k) s += c * Math.pow(p, j) * Math.pow(1 - p, n - j); } return s; };
@@ -1953,7 +1962,7 @@ const ANALYZE_V = 4;   // (v251: Cc's E - what his side could know of each enemy
 // (v185, todo 226) the version of the hints' rules: the server's background analysis (analyze.mjs --auto) does a round
 // again when it was done with an older one, and counts only rounds of this one over a player's rounds - raise it with
 // any change of a hint's rule (not with every page)
-const HINTS_V = 29;   // (v273: Ammo - a revive gives the kit back full: grenades, claymores, rockets counted again from it) (v272: Endless ammo - a revive in the life is one more load of magazines, as a bag or a crate) (v270: Inside an object, long - his eye 0.35 m in, not 0.3; his eye 1 m in: his middle need not be; Inside an object not a mine's, Claymore's or C4's kills) (v267: Inside an object, long - new, in shadow; Inside an object out of shadow, not a commander's artillery nor Kubra's dam; a body lying with his alive flag on is not alive) (v266: Hidden mine - new, in shadow; the decoder keeps each placed charge's height) (v263: Anti-Aim's jitters only with a gun, in the 5 s before his kills; a trunk 2 m (lying: 5 m) from the one who looks doesn't block) (v262, the v260 archive: Anti-Aim not on rounds whose pitch is an older decoder's; Inside an object not in the carrier nor destructible things; Guided missiles' last second TV only, 5 hits, 0.25°) (v260: Anti-Aim, Wide view 70-90° and Enemy behind - new, in shadow; Guided missiles also by each hit's last second; the view's pitch read right in ~2 % of the records - the decoder) (v259: Inside an object - new, in shadow; Beyond fog not at a spotted man only (the UAV ring counts again); the ground under him probed in five spots, a man lying down not his own slope in his first 6 m) (v258: the object he stands or lies on left out of his first 6 m in every sight check - Wall tracking, Fired at a wall, Pre-aim, Ready for contact, who saw whom; Ready for contact checked again with the exact shapes; Aim lock, Aim snaps and Target switch against the round's others; Beyond fog not at a spotted man) (v257: the soldiers whose spawn the demo never showed found by their acts and a man on a grappling rope where the rope's events have him - the decoder; No line of sight not the object he lies on near him; Beyond fog not the Phalanx; Ready for contact not with a sniper rifle in his hands; Recoil script only his rifle slot's gun, records that come) (v255: no kill measured from a vehicle on the bullet's line) (v254: Ready for contact and Recoil script - new, in shadow; No line of sight with the server's latency compensation; a kill from a vehicle's seat measured from the vehicle; one squad leader rule for the site; no Floating, Through walls or Teleport on a grappling rope)  (v253: the archive of v251 - Spawn the nearest living leader of his squad (two men of his side his squad's leader at once), No recoil only shots 0.5 s after his last press, Endless ammo each kit apart, a reload only to a full magazine, no press of a TOW / HJ-8 gunner, Shot from elsewhere only a killer alive there and not just out of a vehicle, Outside the map each life on its own and not when the game's damage took him down, Glitch spot one hint a man and place in a round; v247: Outside the map by the game's damage rule - alive on his feet past the moment it kills a man with full health, a man down left out; Spawn - away from his side's points only his own squad leader within 12 m explains it; v245: Shot from elsewhere, No recoil, Endless ammo - three new hints; Wall tracking, Fired at a wall, Pre-aim and Wide view leave out an enemy his side had spotted or had in its UAV ring; v241: a man lying down - his head 0.45 m over his feet and 0.4 m ahead, chest and hips along his body: every hint that asks if he could be seen; v240: No line of sight - not when the kill's own shot had its way; v237: Speed by stance, the stance now read right; v235: the fog as the game draws it in every sight line, flags counted as the game counts its men, Bunny hop 15, Stamina's one-sprint rule doubled with no vehicles, three physics hints - Sideways sprint, Speed in the air, Shot in a jump; the stance now read right where the health came with it (the decoder); v234: the eye straight over his position again, EYE_FWD 0 - the game drops the .tweak's 0.1 m ahead; through the sights the weapon's zoom factor is the view's height itself; v233: the sight lines from his eye 0.1 m in front of his position, as the game's camera - every hint that asks if he could see; v225: the view where his head looks, not where his body faces - every hint that asks where he looked; Smooth aim 0.5 deg, 4 kills; v213: the archive of 2779 rounds - Fired at a wall, Fast flag, Fire rate of the APC missiles, the maps' own spots; v214: Beyond fog's weapons, the macro hints, snipers' headshots and pre-aim, the carrier, farming from aircraft; v216: the field of view 90° - Wide view, Reaction, Pre-aim, who saw whom; v219: 95°, the frame, the sights' zoom, Wide view 50-70°; v221: killFix - Beyond fog and Long shot not for a weapon named wrong)
+const HINTS_V = 30;   // (v274: Ammo - his AT mines and C4 that went before he laid more count back; No spread and the rest - a kill by a charge of his that went with no blast in the demo is the charge's) (v273: Ammo - a revive gives the kit back full: grenades, claymores, rockets counted again from it) (v272: Endless ammo - a revive in the life is one more load of magazines, as a bag or a crate) (v270: Inside an object, long - his eye 0.35 m in, not 0.3; his eye 1 m in: his middle need not be; Inside an object not a mine's, Claymore's or C4's kills) (v267: Inside an object, long - new, in shadow; Inside an object out of shadow, not a commander's artillery nor Kubra's dam; a body lying with his alive flag on is not alive) (v266: Hidden mine - new, in shadow; the decoder keeps each placed charge's height) (v263: Anti-Aim's jitters only with a gun, in the 5 s before his kills; a trunk 2 m (lying: 5 m) from the one who looks doesn't block) (v262, the v260 archive: Anti-Aim not on rounds whose pitch is an older decoder's; Inside an object not in the carrier nor destructible things; Guided missiles' last second TV only, 5 hits, 0.25°) (v260: Anti-Aim, Wide view 70-90° and Enemy behind - new, in shadow; Guided missiles also by each hit's last second; the view's pitch read right in ~2 % of the records - the decoder) (v259: Inside an object - new, in shadow; Beyond fog not at a spotted man only (the UAV ring counts again); the ground under him probed in five spots, a man lying down not his own slope in his first 6 m) (v258: the object he stands or lies on left out of his first 6 m in every sight check - Wall tracking, Fired at a wall, Pre-aim, Ready for contact, who saw whom; Ready for contact checked again with the exact shapes; Aim lock, Aim snaps and Target switch against the round's others; Beyond fog not at a spotted man) (v257: the soldiers whose spawn the demo never showed found by their acts and a man on a grappling rope where the rope's events have him - the decoder; No line of sight not the object he lies on near him; Beyond fog not the Phalanx; Ready for contact not with a sniper rifle in his hands; Recoil script only his rifle slot's gun, records that come) (v255: no kill measured from a vehicle on the bullet's line) (v254: Ready for contact and Recoil script - new, in shadow; No line of sight with the server's latency compensation; a kill from a vehicle's seat measured from the vehicle; one squad leader rule for the site; no Floating, Through walls or Teleport on a grappling rope)  (v253: the archive of v251 - Spawn the nearest living leader of his squad (two men of his side his squad's leader at once), No recoil only shots 0.5 s after his last press, Endless ammo each kit apart, a reload only to a full magazine, no press of a TOW / HJ-8 gunner, Shot from elsewhere only a killer alive there and not just out of a vehicle, Outside the map each life on its own and not when the game's damage took him down, Glitch spot one hint a man and place in a round; v247: Outside the map by the game's damage rule - alive on his feet past the moment it kills a man with full health, a man down left out; Spawn - away from his side's points only his own squad leader within 12 m explains it; v245: Shot from elsewhere, No recoil, Endless ammo - three new hints; Wall tracking, Fired at a wall, Pre-aim and Wide view leave out an enemy his side had spotted or had in its UAV ring; v241: a man lying down - his head 0.45 m over his feet and 0.4 m ahead, chest and hips along his body: every hint that asks if he could be seen; v240: No line of sight - not when the kill's own shot had its way; v237: Speed by stance, the stance now read right; v235: the fog as the game draws it in every sight line, flags counted as the game counts its men, Bunny hop 15, Stamina's one-sprint rule doubled with no vehicles, three physics hints - Sideways sprint, Speed in the air, Shot in a jump; the stance now read right where the health came with it (the decoder); v234: the eye straight over his position again, EYE_FWD 0 - the game drops the .tweak's 0.1 m ahead; through the sights the weapon's zoom factor is the view's height itself; v233: the sight lines from his eye 0.1 m in front of his position, as the game's camera - every hint that asks if he could see; v225: the view where his head looks, not where his body faces - every hint that asks where he looked; Smooth aim 0.5 deg, 4 kills; v213: the archive of 2779 rounds - Fired at a wall, Fast flag, Fire rate of the APC missiles, the maps' own spots; v214: Beyond fog's weapons, the macro hints, snipers' headshots and pre-aim, the carrier, farming from aircraft; v216: the field of view 90° - Wide view, Reaction, Pre-aim, who saw whom; v219: 95°, the frame, the sights' zoom, Wide view 50-70°; v221: killFix - Beyond fog and Long shot not for a weapon named wrong)
 // (v227, Sagara: "налаштування всіх threshold'ів для кожної реакції на застереження ... щоб кожен адміністратор міг
 // налаштовувати собі все, що треба, сам. Але були наші рекомендовані thresholds") the hints' thresholds. HT_SPEC - one line
 // of JSON (admin.mjs reads it from server/admin-round.js to check what is saved): each one's name (k, the variable), hint
@@ -2399,7 +2408,7 @@ function admDescribe0(h) {
   if (h.kind === 'hs') return [h.head + '/' + h.n, `<b>Headshots</b> ${pn(h.actor)} <span class="w">${h.head} of ${h.n} kills (the others in this round ${Math.round(h.others * 100)}%; by chance less than once in ${Math.round(1 / HS_P).toLocaleString('en')}) · ${h.w.slice(0, 3).map(([w, c]) => esc(w || 'no weapon') + ' ' + c).join(', ')}</span>`, `Headshots: ${pt(h.actor)}, ${h.head} of ${h.n} kills`];
   if (h.kind === 'reach') return [h.d.toFixed(1) + ' m', `<b>Melee reach</b> ${pn(e.killer)} → ${pn(e.victim)} <span class="w">a ${h.what} kill from ${h.d.toFixed(1)} m away at the nearest (it reaches ${h.reach} m)</span>`, `Melee reach: ${pt(e.killer)} → ${pt(e.victim)}, ${h.what} from ${h.d.toFixed(1)} m`];
   if (h.kind === 'rate') return [h.gap.toFixed(1) + ' s', `<b>Fire rate</b> ${pn(h.actor)} <span class="w">${h.launch ? 'two ' + esc(h.what) + ' launches' : 'two ' + esc(h.what) + ' kills (separate shots)'} ${h.gap.toFixed(2)} s apart - it can't fire again for ${h.lim} s</span>`, `Fire rate: ${pt(h.actor)}, ${h.what} ${h.gap.toFixed(2)} s apart`];
-  if (h.kind === 'ammo') return [h.n + '×', `<b>Ammo</b> ${pn(h.actor)} <span class="w">${h.n} × ${esc(h.what)} ${h.rev != null ? `since his revive at ${fmt(h.rev)}` : 'in one life'} (over ${Math.round(h.span)} s; a kit holds ${h.holds}${h.picks ? `; he may have picked up ${h.picks} more kit${h.picks > 1 ? 's' : ''} with it` : ''}${h.bags ? `; walked over ${h.bags} ammo bag${h.bags > 1 ? 's' : ''}` : ''}${h.sup ? `; a support with his bag out came near ${h.sup} time${h.sup > 1 ? 's' : ''}` : ''}${h.crates ? `; at a supply crate ${h.crates} time${h.crates > 1 ? 's' : ''}` : ''}${h.kits > 1 ? ` - ${h.kits} full loads in all` : ', no ammo bag, support or supply crate near him'}; a revive gives the kit back full, so each piece of a life counts on its own)</span>`, `Ammo: ${pt(h.actor)}, ${h.n} × ${h.what} ${h.rev != null ? 'since a revive' : 'in one life'}`];
+  if (h.kind === 'ammo') return [h.n + '×', `<b>Ammo</b> ${pn(h.actor)} <span class="w">${h.n} × ${esc(h.what)} ${h.rev != null ? `since his revive at ${fmt(h.rev)}` : 'in one life'} (over ${Math.round(h.span)} s; a kit holds ${h.holds}${h.picks ? `; he may have picked up ${h.picks} more kit${h.picks > 1 ? 's' : ''} with it` : ''}${h.bags ? `; walked over ${h.bags} ammo bag${h.bags > 1 ? 's' : ''}` : ''}${h.sup ? `; a support with his bag out came near ${h.sup} time${h.sup > 1 ? 's' : ''}` : ''}${h.crates ? `; at a supply crate ${h.crates} time${h.crates > 1 ? 's' : ''}` : ''}${h.kits > 1 ? ` - ${h.kits} full loads in all` : ', no ammo bag, support or supply crate near him'}${h.back ? `; ${h.back} of his went from where they lay before he laid more - not counted, the game gives those back` : ''}; a revive gives the kit back full, so each piece of a life counts on its own)</span>`, `Ammo: ${pt(h.actor)}, ${h.n} × ${h.what} ${h.rev != null ? 'since a revive' : 'in one life'}`];
   if (h.kind === 'autorec') return [h.q + '/' + h.n, `<b>Recoil script</b> ${pn(h.actor)} <span class="w">${h.q} of his ${h.n} bursts of ${AR_HOLD} s or more (${AR_SHOTS}+ shots) with his view as good as still - ${h.per.toFixed(3)}° a 0.1 s step in the first (${esc(h.w)}, ${h.hold.toFixed(1)} s, ${h.shots} shots); the gun kicks every shot and a hand pulling down against it moves the view ~0.5° a step (44 demos: 0.05° the least of 152 bursts) · a recoil script or a no-recoil hack</span>`, `Recoil script: ${pt(h.actor)} ${h.q}/${h.n}`];
   if (h.kind === 'contact') return [h.q + '/' + h.n, `<b>Ready for contact</b> ${pn(h.actor)} <span class="w">${h.q} of ${h.n} times an enemy came out of cover in front of him (hidden from him ${CT_HID} s or more, ${CT_NEAR}-${CT_FAR} m off, not spotted, not in a UAV ring, not firing) his crosshair was already within ${CT_DEG}° of him (the round's others ${Math.round(h.others * 100)}%; odds ${h.tail < 1e-6 ? h.tail.toExponential(0) : h.tail.toPrecision(2)}) · the first: ${pn(h.vs)} ${Math.round(h.d)} m off, ${h.off.toFixed(1)}° · honest players hold their sights on doors and corners too - a wallhack holds them on the man behind the wall, every time</span>`, `Ready for contact: ${pt(h.actor)} ${h.q}/${h.n}`];
   if (h.kind === 'fov') return [h.q + '/' + h.n, `<b>Wide view</b> ${pn(h.actor)} <span class="w">a weak sign: ${h.q} of ${h.n} times an enemy he could see came ${FOV_IN}-${FOV_OUT}° to the side of where he looked - just outside the ${Math.round(FOV_HALF * 2)}° view taken here - with no shot, spot or hit to give him away, he turned to him within ${FOV_REACT} s (the round's others ${Math.round(h.others * 100)}%). A wider view than a 16:9 screen's would do that - an ultrawide FOV hack (a 21:9 or 32:9 monitor does not widen it: the game keeps those near 16:9's width, ~92°); so can sound, the minimap or a team mate's call</span>`, `Wide view: ${pt(h.actor)}, ${h.q} of ${h.n}`];
@@ -2501,7 +2510,7 @@ function renderAdmin() {
   box.querySelectorAll('.hlside').forEach(b => b.onclick = () => openSide(A[+b.dataset.i].kill));
   box.querySelectorAll('.hlgv').forEach(b => b.onclick = () => { const h = A[+b.dataset.i]; gameVideoFor(h.kill.killer, h.kill.t, h.kill); });
 }
-// ---- part 7 (page line 12993) ----
+// ---- part 7 (page line 13011) ----
 // ---------- (v196) the admins' part: the Admin tab ----------
 // (cut out of the public page by splitpage.mjs into server/admin-round.js; the admin server hands it over after a
 // login, and the page runs it with its own names in sight - adminEval)
@@ -3513,7 +3522,7 @@ function aggTail10(k, n, p) {
   return Math.min(0, (m + Math.log(sm)) / Math.LN10);
 }
 // @agg-admin-end
-// ---- part 8 (page line 18067) ----
+// ---- part 8 (page line 18085) ----
 // (v185, todo 226) his hints over his rounds (the server's background analysis: data/stats/hints/<nick>.json, everyone's
 // shares in data/stats/hints.json): { me, all } - null while they load, undefined when there are none
 const hintsCache = new Map();
@@ -3531,7 +3540,7 @@ function statsHints(nick, redraw) {
   const M = hintsGet('hints/' + nickSlug(nick) + '.json', A.data.at); if (M.wait) { statsThen(M, redraw); return null; }
   return M.data && M.data.hv === HT_HV ? { me: M.data, all: A.data } : undefined;
 }
-// ---- part 9 (page line 18103) ----
+// ---- part 9 (page line 18121) ----
 // the card: each hint he had, in how many of his rounds, against everyone's share - the least likely first
 function hintsCard(H, nick) {
   if (!H) return '';

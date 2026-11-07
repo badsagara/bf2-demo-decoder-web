@@ -1160,6 +1160,12 @@ itself (Endless ammo: a revive in the life is one more load of magazines). No ne
 itself (Ammo: a revive gives the kit back full - grenades, claymores, rockets counted again from it). No new threshold.
 Nothing to do.
 
+(v274) No decoder change (`d38e19bde4`). The round summaries version 21 (`SUM_V`): `ingest.mjs` sums every round up again
+by itself, once (a kill by a placed charge of the killer that went with no blast in the demo is the charge's, not the gun
+the game named - the kill feed, the statistics' weapons and longest kills). Hint rules version 30: the background analysis
+looks at every round again (that, and Ammo: AT mines and C4 of his that went before he laid more count back). No new
+threshold. Nothing to do.
+
 ### The hints' thresholds: the site's and each admin's own (v227)
 
 Every threshold of the hints (208 of 65 hints since v267: times, angles, distances, counts, odds) can be set from the site's page:
