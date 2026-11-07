@@ -360,6 +360,9 @@ score a minute against his side's. Everyone starts at 1,500; "?" means fewer tha
 - (v271) All rounds: **Played together** (the rounds every one of the players picked played) and **A kill** (Killer,
   Victim, Weapon - any may be empty): the server keeps each player's kills and deaths round by round for it
   (`data/stats/ev/`, `wrounds.json`).
+- (v275) All rounds: **⬇ Demos** for the admins - the demos of the rounds the list shows with its filters, one .zip the
+  server makes as it sends it (stored, a gzipped demo unpacked, its length known first, ZIP64 past 4 GB; nothing kept on
+  the disk); its size asked first; a server's admin gets his servers' rounds only.
 - (v242) The round page for players: the map and **one bar under it** — Play, the round time, the speed, **Camera ▾**
   (follow, his view, aim line, keep him in the middle, how much of the map, zoom, the game's scoreboard), **Show ▾** (what
   the map shows, with your pinned quick switches at its top) and full screen; on the map only the zoom **+ / −** and the

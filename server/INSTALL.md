@@ -1166,6 +1166,12 @@ the game named - the kill feed, the statistics' weapons and longest kills). Hint
 looks at every round again (that, and Ammo: AT mines and C4 of his that went before he laid more count back). No new
 threshold. Nothing to do.
 
+(v275) No decoder change (`d38e19bde4`), the hint rules and the round summaries unchanged. `admin.mjs` gets
+`demos-prep` / `demos-zip` (All rounds' **⬇ Demos** for the admins: the demos of the rounds the list shows, one `.zip`
+made as it is sent - the new `server/demozip.mjs`); it restarts itself after the update as before (now not while such a
+download is going: after it). Behind nginx the answer carries `X-Accel-Buffering: no`, so the archive is not buffered
+first. Nothing to do.
+
 ### The hints' thresholds: the site's and each admin's own (v227)
 
 Every threshold of the hints (208 of 65 hints since v267: times, angles, distances, counts, odds) can be set from the site's page:

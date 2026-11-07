@@ -792,6 +792,7 @@ body.rview .stage, body.rview #ptabs, body.rview .pane, body.rview .timeline, bo
 #rpMap { max-width: min(22em, 70vw); }
 .rpsn { display: inline-block; max-width: min(22em, 62vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .rpcount { margin: 2px 0 6px; font-size: 13px; color: var(--muted); }
+#rpDzMsg:empty { display: none; }   /* (v275: ⬇ Demos' note, only while it says something) */
 .rplink { color: inherit; font-weight: 600; text-decoration: none; } .rplink:hover { text-decoration: underline; } .rplink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rpmore { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; } .rpmore:empty { display: none; }
 @media (max-width: 600px) {
@@ -1290,7 +1291,7 @@ body.mbar-on { padding-bottom: 72px; }
 (() => {
 'use strict';
 // the viewer's version: shown next to the name in the header; the build scripts name the zips after it
-const APP_VERSION = 'v274';
+const APP_VERSION = 'v275';
 // (v196) the admins' part of the page (server/admin-round.js: the hints for admins and all that goes with them) is not in
 // this page: the admin server hands it over once an admin has logged in (adminLoad, the Admin tab), and it puts here what
 // the page calls
@@ -12515,6 +12516,7 @@ function accApply() {
   if (!can('players')) { const pp = $('#ptPlayers'); if (pp) pp.hidden = true; }
   admBtnSet();
   if (MC_READY) mcProfile();   // (v239: Show ▾'s settings - his profile's, logged in)
+  try { if (rpage.on && !!$('#rpDz') !== rpDzOk()) renderRoundsPage(); } catch (e) { /* (v275: ⬇ Demos as he logs in or out; the page not set up yet) */ }
 }
 // (v224) a round by its name from the admin server, for a visitor who may watch but not see the list: into the session
 async function refRound(want) {
@@ -12530,6 +12532,7 @@ function linkOnlyNote() { $('#notice').innerHTML = '<strong>This account opens r
 // the address of this moment (the round, the time, the soldier, the tab; or the player's / map's page) - for a reload
 function hereHash() {
   const r = session && session.rounds.find(x => x.name === $('#srcLabel').textContent), p = sel !== null && round ? round.players[sel] : null;
+  if (rpage.on) return rpHref();   // (v275: logged in from All rounds - back to it, its filters as set)
   return ppage.nick ? '#player=' + encodeURIComponent(ppage.nick) + (ppage.vs ? '&vs=' + encodeURIComponent(ppage.vs) : '') : ppage.map ? '#map=' + encodeURIComponent(ppage.map)
     : r && round ? '#round=' + encodeURIComponent(linkId(r.name)) + '&t=' + Math.round(t) + (p && !p.vehicle ? '&p=' + encodeURIComponent(p.name.trim()) : '') + (pane !== 'battle' ? '&tab=' + pane : '') : location.hash;
 }
@@ -17559,7 +17562,7 @@ function renderRoundsPage() {
   const sel = (id, opts, v, lab) => `<select id="${id}" aria-label="${esc(lab)}">${opts.map(([k, n]) => `<option value="${esc(k)}"${String(v) === String(k) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   box.innerHTML = `<section class="card rpcard">
     <div class="pphead"><div><h2 class="ppname">All rounds</h2><span class="aka">${total} round${total === 1 ? '' : 's'}${srvC.size > 1 && !part ? ` · ${srvC.size} servers` : ''}${d0 ? ` · ${esc(dayName(d0))}${d1 !== d0 ? ' – ' + esc(dayName(d1)) : ''}` : ''}</span></div>
-      <div class="chips"><span id="rpBackW"></span><a class="btn sm" href="rss.xml" title="New rounds in a feed reader (RSS)">RSS</a><button class="btn sm" id="rpCsv" title="These rounds (with the filters as set) as a CSV table">CSV</button></div></div>
+      <div class="chips"><span id="rpBackW"></span><a class="btn sm" href="rss.xml" title="New rounds in a feed reader (RSS)">RSS</a><button class="btn sm" id="rpCsv" title="These rounds (with the filters as set) as a CSV table">CSV</button>${rpDzOk() ? '<button class="btn sm" id="rpDz" title="The demos of these rounds (with the filters as set) as one .zip from the server - its size is shown first (admins)">⬇ Demos</button>' : ''}</div></div>
     ${srvC.size > 1 ? `<div class="rpsrv" role="group" aria-label="Server"><span class="w">Server</span><button class="btn sm${!session.srvF ? ' on' : ''}" data-srv="" aria-pressed="${!session.srvF}">All servers <span class="w">${total}</span></button>${srvs.map(([sv, c]) => `<button class="btn sm${session.srvF === sv ? ' on' : ''}" data-srv="${esc(sv)}" aria-pressed="${session.srvF === sv}" title="${esc(sv)}"><span class="rpsn">${esc(sv)}</span>${part ? '' : ` <span class="w">${c}</span>`}</button>`).join('')}</div>` : ''}
     <div class="rpfil">
       ${maps.length > 1 ? `<label>Map ${sel('rpMap', [['', part ? 'All maps' : `All maps (${maps.reduce((a, x) => a + x[1], 0)})`], ...maps.map(([m, c]) => [m, part ? mapName(m) : `${mapName(m)} (${c})`])], session.mapF, 'Map')}</label>` : ''}
@@ -17573,7 +17576,7 @@ function renderRoundsPage() {
     <div class="rpfil rpx"><span class="w" title="Only the rounds with such a kill: any of the three may stay empty">A kill</span><label>Killer <input type="search" class="rfind rpsm" id="rpKk" list="rpNames" value="${esc(rpage.kk)}" placeholder="anyone" autocomplete="off" spellcheck="false" maxlength="64"></label><label>Victim <input type="search" class="rfind rpsm" id="rpKv" list="rpNames" value="${esc(rpage.kv)}" placeholder="anyone" autocomplete="off" spellcheck="false" maxlength="64"></label><label>Weapon <input type="search" class="rfind rpsm" id="rpKw" list="rpWeapons" value="${esc(rpage.kw)}" placeholder="any" autocomplete="off" spellcheck="false" maxlength="64"></label></div>
     <div class="rhits" id="rpPick"></div><datalist id="rpNames"></datalist><datalist id="rpWeapons"></datalist>` : ''}
     <div class="rhits" id="rpHits"></div>
-    <p class="rpcount" id="rpCount" aria-live="polite"></p>
+    <p class="rpcount" id="rpCount" aria-live="polite"></p><p class="rpcount" id="rpDzMsg" aria-live="polite"></p>
     <div class="stscroll"><table class="sttab sess rpt"><thead><tr id="rpHead"></tr></thead><tbody id="rpBody"></tbody></table></div>
     <div class="rpmore" id="rpMore"></div><p class="rpcount" id="rpOlder" aria-live="polite"></p>
   </section>`;
@@ -17589,7 +17592,41 @@ function renderRoundsPage() {
   if ($('#rpWithIn')) rpXWire();   // (v271)
   rpBackSet();
   $('#rpCsv').onclick = async () => { if (rpPart()) { await olderAll(); rpBody(); } csvSessionRounds(rpage.F || rpRounds()); };   // (v264: every month)
+  const dz = $('#rpDz'); if (dz) dz.onclick = () => rpDemosZip(dz);   // (v275)
   rpBody(); olderNote();
+}
+// (v275, Sagara: "кнопку, якою можна скачати всі демо в фільтрі rounds по гравцю чи по іншому принципу" - one .zip from the
+// server, the admins only, its size shown first) ⬇ Demos: the rounds the list shows with its filters (every month, as CSV
+// takes them) to the server (demos-prep: which of them have their demo there, how big it all is), a question with the
+// size, then the archive (demos-zip: made as it goes, the browser's downloads show how far it is); a hidden frame
+// takes it, so an error the server sends instead shows here, not as a page
+const rpDzOk = () => typeof acc !== 'undefined' && !!acc && !!acc.in && !!acc.admin && can('demos') && rpRounds().some(r => r.srv);
+const rpSize = b => b >= 1073741824 ? (b / 1073741824).toFixed(b >= 10737418240 ? 0 : 1) + ' GB' : Math.max(1, Math.round(b / 1048576)) + ' MB';
+async function rpDemosZip(btn) {
+  const say = t => { const p = $('#rpDzMsg'); if (p) p.textContent = t; };
+  btn.disabled = true;
+  try {
+    say('Gathering the rounds…');
+    if (rpPart()) { await olderAll(); rpBody(); }
+    const L = (rpage.F || rpRounds()).filter(r => r.srv); if (!L.length) { say('No rounds of the site in the list.'); return; }
+    const label = rpage.q.trim() || rpage.with.join('+') || [rpage.kk, rpage.kv, rpage.kw].filter(Boolean).join('-') || (session.mapF ? mapName(session.mapF) : '') || session.srvF || '';
+    say(`Asking the server about ${L.length} round${L.length === 1 ? '' : 's'}…`);
+    const j = await admApi('demos-prep', { names: L.map(r => r.name), label });
+    if (j._status === 401) { say(j.error || 'Log in again.'); admDlgOpen(); return; }
+    if (!j.ok) { say(j.error || j.msg || 'The server did not take it.'); return; }
+    const left = [j.missing ? `${j.missing} without their demo on the server` : '', j.other ? `${j.other} of other servers' (not yours)` : ''].filter(Boolean).join(', ');
+    if (!j.n) { say(`None of these ${L.length} rounds has its demo on the server${left ? ` (${left})` : ''}.`); return; }
+    const what = `${j.n} demo${j.n === 1 ? '' : 's'}, ${rpSize(j.total)}`;
+    if (!confirm(`Download ${what} as one .zip?${left ? `\n\nLeft out: ${left} - the archive lists them (not-in-this-archive.txt).` : ''}${j.busy ? '\n\nAnother download of demos is still going for you: this one waits for it to end.' : ''}`)) { say(''); return; }
+    let f = $('#rpDzF');
+    if (!f) {
+      f = document.createElement('iframe'); f.id = 'rpDzF'; f.hidden = true; f.title = 'demos download'; document.body.appendChild(f);
+      f.onload = () => { let t = ''; try { t = f.contentDocument && f.contentDocument.body ? f.contentDocument.body.textContent : ''; } catch (e) { t = ''; } if (!t.trim()) return; let m = t; try { m = JSON.parse(t).error || t; } catch (e) { /* as it is */ } say('The download did not start: ' + m); };
+    }
+    f.src = '/admin/api/demos-zip?t=' + encodeURIComponent(j.token) + '&n=' + Date.now();
+    say(`Downloading ${what}${left ? ` (${left} left out)` : ''} - your browser's downloads show how far it is.`);
+  } catch (e) { say('Not possible now: ' + e.message); }
+  finally { btn.disabled = false; }
 }
 const redrawList = () => { if (rpage.on) rpBody(); };
 // "Back to" the round on the map (it may come in after the page: a link to the page loads the newest round under it)

@@ -19,7 +19,7 @@ export const SITE = [
   ['players', 'Players and maps', "players' pages and comparisons, Players · all rounds, maps' pages and heat maps; /players/, /maps/"],
   ['records', 'Records', 'the Records pages /records/'],
   ['stats', 'Stats', 'clans, vehicles, the servers\' pages, search moments'],
-  ['demos', 'Download demos', '⬇ Demo, and clips for the game (cut from the demo)'],
+  ['demos', 'Download demos', '⬇ Demo, and clips for the game (cut from the demo); with the Admin tab, ⬇ Demos on All rounds (v275)'],
   ['clips', 'Video clips', 'the Clip button (a video or GIF made in the browser from what the page shows)'],
 ];
 // guests only: the small pages /r/<round>, /p/<player> chat apps read for a link's card, and the map pictures of the posts

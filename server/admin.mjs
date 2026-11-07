@@ -37,6 +37,7 @@ import { execFile, spawn } from 'node:child_process';
 import { notifySettings, saveNotify, DISCORD_RE, TG_TOKEN_RE, TG_CHAT_RE, POST_ITEMS, postTexts, serverOf, normFormat, FORMAT_DEFAULT, POST_VARS, linesOf, TLABEL } from './notify.mjs';
 import { periodOf, digestTexts, KINDS as DIGEST_KINDS, DIGEST_AT, DIGEST_TZ, normDigestFmt, digestTargets, DG_PARTS, DG_VARS, DG_LEADERS, DG_BESTS, DG_TOP_N, DG_FMT_DEFAULT } from './digest.mjs';   // (v209: the summaries; v220: their settings)
 import { expandIndex, readPublicList } from './roundsidx.mjs';
+import { zipPlan, streamZip, gzSize } from './demozip.mjs';   // (v275: the demos of the rounds All rounds shows, as one .zip)
 import { statqKeeper, statqMeta, statqNicks, statqAsk } from './statq.mjs';   // (v244: the admins' statistics)
 import { SITE_FILE as HT_SITE_FILE, MINE_FILE as HT_MINE_FILE, siteSet as htSiteSet, pageSpec as htPageSpec, checkSet as htCheckSet, siteHv as htSiteHv, SHADOW_FILE as HT_SHADOW_FILE, shadowSet as htShadowSet, shadowKinds as htShadowKinds } from './hintcfg.mjs';   // (v227; v254 the hints in shadow)
 import { demoPolicy, demoPlan, hintRounds, sourceList, linkId, oldRounds, DEMOS_FILE, DEMOS_LAST_FILE, REFETCH_FILE } from './demos.mjs';
@@ -1024,7 +1025,7 @@ function sendFile(res, f, type) {
   let b; try { b = fs.readFileSync(f); } catch (e) { return send(res, 404, { error: 'not found' }); }
   res.writeHead(200, { 'Content-Type': type, 'Content-Length': b.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }); res.end(b);
 }
-const bodyOf = req => new Promise((ok, no) => { let s = ''; req.on('data', c => { s += c; if (s.length > 1e5) { no(new Error('too big')); req.destroy(); } }); req.on('end', () => { try { ok(s ? JSON.parse(s) : {}); } catch (e) { no(e); } }); req.on('error', no); });
+const bodyOf = (req, max = 1e5) => new Promise((ok, no) => { let s = ''; req.on('data', c => { s += c; if (s.length > max) { no(new Error('too big')); req.destroy(); } }); req.on('end', () => { try { ok(s ? JSON.parse(s) : {}); } catch (e) { no(e); } }); req.on('error', no); });
 // (a POST must come from the page itself: the same host, and the header only a script on the page sends)
 const sameSite = req => { const o = req.headers.origin, h = req.headers['x-forwarded-host'] || req.headers.host; if (req.headers['x-bf2r'] !== '1') return false; if (!o) return true; try { return new URL(o).host === h; } catch (e) { return false; } };
 
@@ -1039,6 +1040,65 @@ function roundRef(name) {
   const L = (d.rounds || []).filter(r => r && r.sum && !r.sum.empty);
   const r = L.find(x => linkId(x.name) === id) || L.find(x => id.endsWith('_' + linkId(x.name)) || linkId(x.name).endsWith('_' + id));
   return r ? { ok: true, round: r, ...meta } : { ok: false, msg: 'no such round', ...meta };
+}
+// (v275, Sagara: "кнопку, якою можна скачати всі демо в фільтрі rounds по гравцю чи по іншому принципу" - one .zip from
+// the server, the admins only, its size shown first) the page sends the names of the rounds All rounds shows with its
+// filters (demos-prep): the demos here of those this account may see (a server's admin: his servers'), their size, and a
+// token for 15 min; then the browser downloads demos-zip?t=<token> - one archive made as it goes (demozip.mjs: stored, a
+// .gz demo unpacked, its length known first). One such download a login at a time, DZ_MAX on the whole site; the
+// archive also lists the rounds left out and why (not-in-this-archive.txt)
+const DZ = { tokens: new Map(), busy: new Map(), crcs: new Map() }, DZ_TTL = 15 * 60e3, DZ_MAX = 3, DZ_NAMES = 20000;
+const DZ_NAME_RE = /^[A-Za-z0-9 ._()+-]{1,120}$/;
+function demosPrep(b, s) {
+  const names = Array.isArray(b.names) ? [...new Set(b.names.map(String).filter(n => DZ_NAME_RE.test(n)))] : [];
+  if (!names.length) return { ok: false, msg: 'no rounds' };
+  if (names.length > DZ_NAMES) return { ok: false, msg: `${names.length} rounds: at most ${DZ_NAMES} at a time - narrow the filters` };
+  const own = isOwnerS(s), byName = new Map(index().rounds.map(r => [r.name, r])), root = path.join(DATA, 'demos') + path.sep;
+  const files = [], missing = [], other = [], used = new Set();
+  for (const n of names) {
+    const r = byName.get(n); if (!r) { missing.push([n, 'not in the list of rounds']); continue; }
+    if (!own && !srvOk(s, String(r.sum?.server || ''))) { other.push(n); continue; }
+    if (!r.demo) { missing.push([n, 'its demo is not kept on this server' + (r.src && /^https?:\/\//i.test(r.src) ? ' - where it came from: ' + r.src : '')]); continue; }
+    const f = path.resolve(DATA, r.demo); if (!f.startsWith(root)) { missing.push([n, 'its demo is not here']); continue; }
+    let st; try { st = fs.statSync(f); } catch (e) { missing.push([n, 'its demo is not here any more']); continue; }
+    if (!st.isFile()) { missing.push([n, 'its demo is not here']); continue; }
+    const gz = /\.gz$/i.test(f); let size = st.size; if (gz) { try { size = gzSize(f); } catch (e) { size = null; } if (size == null) { missing.push([n, 'its demo could not be read']); continue; } }
+    let entry = path.basename(f).replace(/\.gz$/i, ''); if (!/\.bf2demo$/i.test(entry)) entry += '.bf2demo';
+    for (let k = 2; used.has(entry.toLowerCase()); k++) entry = entry.replace(/(?: \(\d+\))?\.bf2demo$/i, ` (${k}).bf2demo`);
+    used.add(entry.toLowerCase());
+    files.push({ name: entry, file: f, gz, fsize: st.size, size, mtimeMs: st.mtimeMs });
+  }
+  const label = String(b.label || '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+  const now = Date.now(); for (const [k, v] of DZ.tokens) if (v.h === s.h || now - v.at > DZ_TTL) DZ.tokens.delete(k);
+  const items = dzItems({ files, missing, other }), token = crypto.randomBytes(18).toString('base64url');
+  DZ.tokens.set(token, { h: s.h, files, missing, other, label, at: now });
+  return { ok: true, token, n: files.length, bytes: files.reduce((a, x) => a + x.size, 0), total: zipPlan(items).total, missing: missing.length, other: other.length, busy: DZ.busy.has(s.h) };
+}
+function dzItems(T) {
+  const L = [...T.files];
+  if (T.missing.length || T.other.length) L.push({ name: 'not-in-this-archive.txt', mtimeMs: Date.now(), text: [
+    `${T.files.length} demo${T.files.length === 1 ? '' : 's'} in this archive.`, '',
+    ...(T.missing.length ? [`Rounds without their demo here (${T.missing.length}):`, ...T.missing.map(([n, why]) => `  ${n} - ${why}`), ''] : []),
+    ...(T.other.length ? [`Rounds of other servers, not this account's (${T.other.length}):`, ...T.other.map(n => '  ' + n), ''] : []),
+  ].join('\r\n') });
+  return L;
+}
+function demosZip(req, res, s, t) {
+  const T = DZ.tokens.get(String(t || ''));
+  if (!T || T.h !== s.h || Date.now() - T.at > DZ_TTL) return send(res, 410, { error: 'this download is no longer ready: press the button again' });
+  if (DZ.busy.has(s.h)) return send(res, 409, { error: 'another download of demos is still going for this login: wait for it to finish (or stop it)' });
+  if (DZ.busy.size >= DZ_MAX) return send(res, 503, { error: 'the server is sending other admins their demos now: try again in a while' });
+  const P = zipPlan(dzItems(T)), day = new Date().toISOString().slice(0, 10);
+  const name = `bf2-demos${T.label ? '-' + T.label : ''}-${day}-${T.files.length}.zip`;
+  res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${name}"`, 'Content-Length': P.total, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Accel-Buffering': 'no' });
+  if (req.method === 'HEAD') return res.end();
+  DZ.busy.set(s.h, Date.now()); let gone = false; res.on('close', () => { gone = true; });
+  const who = isOwnerS(s) ? 'the owner' : s.user, t0 = Date.now();
+  log(`demos zip for ${who}: ${T.files.length} demos, ${(P.total / 1048576).toFixed(0)} MB`);
+  streamZip(res, P, { crcs: DZ.crcs, gone: () => gone || res.destroyed })
+    .then(() => { res.end(); log(`demos zip for ${who}: sent in ${Math.round((Date.now() - t0) / 1000)} s`); })
+    .catch(e => { if (!gone) log(`demos zip for ${who} cut:`, e.message); res.destroy(); })
+    .finally(() => DZ.busy.delete(s.h));
 }
 const PAGE = path.join(HERE, 'admin.html'), LOGIN_PAGE = path.join(HERE, 'login.html');
 const noStore = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -1113,12 +1173,19 @@ const server = http.createServer(async (req, res) => {
       || what === 'hints-mine' || what === 'hints-site' && req.method === 'POST'   // (v227: the hints' thresholds)
       || (what === 'hints-shadow' || what === 'review-stats') && req.method === 'POST'   // (v254)
       || (what === 'statq-meta' || what === 'statq-nicks') && req.method === 'GET' || what === 'statq' && req.method === 'POST'   // (v244)
-      || what === 'choices' && req.method === 'GET' || what === 'choices-run' && req.method === 'POST';   // (v250)
+      || what === 'choices' && req.method === 'GET' || what === 'choices-run' && req.method === 'POST'   // (v250)
+      || what === 'demos-prep' && req.method === 'POST' || what === 'demos-zip' && (req.method === 'GET' || req.method === 'HEAD');   // (v275)
     if (tab) {
       if (!R.admin) return send(res, 403, { error: 'this account has no Admin tab' });
       if (!admOk(s)) return send(res, 401, AGAIN);
       admTouch(s);
       if (what === 'admin.js') return sendFile(res, path.join(HERE, 'admin-round.js'), 'text/javascript; charset=utf-8');
+      if (what === 'demos-prep' || what === 'demos-zip') {   // (v275) the admins, with the right to download demos
+        if (!R.site.demos) return send(res, 403, { error: 'this account may not download demos' });
+        if (what === 'demos-zip') return demosZip(req, res, s, url.searchParams.get('t'));
+        let b; try { b = await bodyOf(req, 2e6); } catch (e) { return send(res, 400, { error: 'too many rounds at once' }); }
+        const r = demosPrep(b || {}, s); return send(res, r.ok ? 200 : 400, r.ok ? r : { ...r, error: r.msg });
+      }
       if (what.startsWith('data/')) { const rel = what.slice(5); if (!/^[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)?\.json$/.test(rel) || rel.includes('..') || rel === HT_MINE_FILE) return send(res, 404, { error: 'not found' });
         if (rel === 'choices.json' && !own) return send(res, 403, { error: "every server's flag choices: the owner's (yours: Flag choices)" });   // (v250)
         return sendFile(res, path.join(DATA, '.admin', rel), 'application/json; charset=utf-8'); }
@@ -1204,7 +1271,7 @@ else {
   const bye = () => { if (sessDirty) sessSave(); process.exit(0); };
   process.on('SIGTERM', bye); process.on('SIGINT', bye);
   // a new version of this file (after a site update): exit, and systemd starts the new one (Restart=always)
-  const me = new URL(import.meta.url).pathname, mine = [me, path.join(HERE, 'access.mjs')], mtOf = f => { try { return fs.statSync(f).mtimeMs; } catch (e) { return 0; } }, mt = mine.map(mtOf).join();
-  setInterval(() => { const m = mine.map(mtOf).join(); if (m !== mt && !m.split(',').includes('0')) { log('admin.mjs changed: restarting'); bye(); } }, 30e3).unref();
+  const me = new URL(import.meta.url).pathname, mine = [me, path.join(HERE, 'access.mjs'), path.join(HERE, 'demozip.mjs')], mtOf = f => { try { return fs.statSync(f).mtimeMs; } catch (e) { return 0; } }, mt = mine.map(mtOf).join();
+  setInterval(() => { const m = mine.map(mtOf).join(); if (m !== mt && !m.split(',').includes('0')) { if (DZ.busy.size) return; /* (v275: not while an admin's demos go down - after) */ log('admin.mjs changed: restarting'); bye(); } }, 30e3).unref();
   setInterval(() => { syncGate(); }, 60e3).unref();   // (data/.access.json put back by hand, or the flag removed: as it should be within a minute)
 }

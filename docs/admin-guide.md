@@ -268,7 +268,7 @@ Who may open what (v224; before it this card was *Servers' admins*). The owner's
 | Players and maps | players' pages and comparisons, Players · all rounds, maps' pages and heat maps; `/players/`, `/maps/` |
 | Records | `/records/` |
 | Stats | clans, vehicles, the servers' pages, search moments |
-| Download demos | ⬇ Demo, and game videos (the kits for BF2) |
+| Download demos | ⬇ Demo, and game videos (the kits for BF2); with the Admin tab also ⬇ Demos on All rounds (v275) |
 | Video clips | the Clip button (a video or GIF made in the browser) |
 | Link previews (guests only) | the cards Discord / Telegram show under a link to a round or player, and the map pictures of the round posts — chat apps never log in |
 
@@ -445,6 +445,16 @@ Logged-in admins also see:
 
 Only rounds analysed with the current hint rules count, so after an update that changes the rules these cards start
 smaller and fill up as the background analysis goes on.
+
+### Downloading the demos of many rounds (v275)
+
+On **All rounds**, set the filters (a player, a map, a server, days, Played together, A kill), then **⬇ Demos** (next to
+CSV): the server says how many of those rounds have their demo kept here and how big they are together, and after
+**OK** sends them as one `.zip` (`bf2-demos-<filter>-<date>-<n>.zip`; each demo `.bf2demo`, a gzipped one unpacked).
+Rounds without their demo (removed to save room - *Demos: what to keep* - or from a page that never sent it) and, for
+a server's admin, other servers' rounds are left out and listed in `not-in-this-archive.txt`. The button is there for
+an account with the Admin tab and the right to download demos (the owner always); one such download a login at a time,
+three on the whole site at once. Nothing is written on the VPS: the archive is made as it goes.
 
 ### Asking the statistics (v244)
 

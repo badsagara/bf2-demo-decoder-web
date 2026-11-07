@@ -5,6 +5,20 @@ update the server does by itself whatever a version needs: decoding again when t
 every round up again when the round summaries changed (`SUM_V`), and the background analysis going over every round again
 when the hint rules changed (`HINTS_V`).
 
+## v275
+
+**All rounds: ⬇ Demos - the demos of the rounds the list shows, as one .zip** (Sagara: «Давай зробимо кнопку, якою можна
+скачати всі демо в фільтрі rounds по гравцю чи по іншому принципу» - one ZIP from the server, the admins only, its size
+asked first). No decoder change (`d38e19bde4`), the hint rules and the round summaries unchanged.
+
+- Next to CSV, for an account with the Admin tab and the right to download demos: set the filters (a player, a map, a
+  server, days, Played together, A kill), press **⬇ Demos** - "Download 37 demos, 1.2 GB as one .zip?" - and the server
+  sends them in one archive (`bf2-demos-<filter>-<date>-<n>.zip`, each demo a `.bf2demo`; a gzipped one unpacked).
+- Made as it is sent (`server/demozip.mjs`): nothing written on the VPS, the length known first (the browser shows how far
+  it is), every CRC in its header (any unzipper), ZIP64 past 4 GB. Rounds without their demo here, and a server's admin's
+  other servers' rounds, are left out and listed in `not-in-this-archive.txt`. One such download a login at a time.
+- Logging in from All rounds comes back to it (it went to the round on the map).
+
 ## v274
 
 **A kill by a charge the demo has no blast for, and AT mines / C4 that went** (Sagara: «Так, робимо обидва» - two wrong

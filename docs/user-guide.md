@@ -251,6 +251,12 @@ cache). **Older ›** at the last round loaded goes on into the month before, an
 - only the rounds every one of them played, with each one's kills and deaths. **A kill**: a Killer, a Victim and a Weapon
 (any may stay empty) - only the rounds with such a kill; the round's link opens it just before that kill, following the
 killer. A name like several players' gives a choice of them under the rows.
+(v275) **⬇ Demos** (admins only, logged in, with the right to download demos): the demos of the rounds the list shows
+with its filters as set - by a player, a map, a server, days, Played together, A kill - as **one .zip** from the server.
+It first says how many demos and how big (**Download 37 demos, 1.2 GB as one .zip?**) and which rounds are left out (no
+demo kept on the server; a server's admin: other servers' rounds); the archive lists those in
+`not-in-this-archive.txt`. The demos are inside as `.bf2demo`, ready for the game's Battle Recorder or Open .bf2demo
+here; the browser's downloads show how far it is. One such download a login at a time.
 
 ## A player's page
 
