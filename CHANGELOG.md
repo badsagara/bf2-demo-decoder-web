@@ -5,6 +5,18 @@ update the server does by itself whatever a version needs: decoding again when t
 every round up again when the round summaries changed (`SUM_V`), and the background analysis going over every round again
 when the hint rules changed (`HINTS_V`).
 
+## v276
+
+**Ammo: a support refills himself from his own ammo bag** (Sagara: =FL= arclight441, Karkand 10.11 18:47, "20 × Grenade
+in one life" - «Я думаю це false positive. Перевір і внеси фікси»). No decoder change (`d38e19bde4`), the round summaries
+unchanged; hint rules version 31.
+
+- He was a support: before each of his later bursts of grenades he held his own ammo bag out (1.7-9.7 s, 9 times) and
+  threw 2-4 more, with nobody else's bag, support or supply crate near him - the bag fills its holder too. Now each time a
+  support held his own bag out 1 s or more between his first and last launch of a life counts as one more load, as a
+  bag he walked over or a support who came near. The card says "held his own ammo bag out N times".
+- 40 =FL= test demos: his was the only Ammo hint; none now. Without his bag held out the same round still gives the hint.
+
 ## v275
 
 **All rounds: ⬇ Demos - the demos of the rounds the list shows, as one .zip** (Sagara: «Давай зробимо кнопку, якою можна

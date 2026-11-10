@@ -1172,6 +1172,10 @@ made as it is sent - the new `server/demozip.mjs`); it restarts itself after the
 download is going: after it). Behind nginx the answer carries `X-Accel-Buffering: no`, so the archive is not buffered
 first. Nothing to do.
 
+(v276) No decoder change (`d38e19bde4`), the round summaries unchanged. Hint rules version 31: the background analysis
+looks at every round again by itself (Ammo: a support who held his own ammo bag out between his launches had one more load
+each time). No new threshold. Nothing to do.
+
 ### The hints' thresholds: the site's and each admin's own (v227)
 
 Every threshold of the hints (208 of 65 hints since v267: times, angles, distances, counts, odds) can be set from the site's page:
