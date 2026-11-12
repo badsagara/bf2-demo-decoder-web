@@ -1176,6 +1176,10 @@ first. Nothing to do.
 looks at every round again by itself (Ammo: a support who held his own ammo bag out between his launches had one more load
 each time). No new threshold. Nothing to do.
 
+(v277) No decoder change (`d38e19bde4`), the round summaries unchanged. Hint rules version 32: the background analysis
+looks at every round again by itself (Triggerbot: the round's others' share 8% at the least; Headshots: against his
+weapons at his distances). One new threshold, `TRIG_BASE` (0.08, advanced, under Triggerbot). Nothing to do.
+
 ### The hints' thresholds: the site's and each admin's own (v227)
 
 Every threshold of the hints (208 of 65 hints since v267: times, angles, distances, counts, odds) can be set from the site's page:

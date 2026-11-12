@@ -1,4 +1,4 @@
-# Admin hints — what each one means and when it shows up (v276)
+# Admin hints — what each one means and when it shows up (v277)
 
 > **For admins only.** This file describes the hint rules and thresholds that are kept out of the public page. Don't
 > share it with players. A copy of the project's `admin-hints-en.md`; back to [the docs](README.md) · [admin guide](admin-guide.md).
@@ -114,6 +114,7 @@ See "Lying down" above: for a prone shooter these hints can be wrong either way.
 12. **Headshots** (`hs`). At least 6 kills where we know where the shot hit (sniper rifles left out), and so many headshots that, compared with everyone else in the round, luck gives that less than once in 10,000.
     - *Example: 9 headshots out of 11 rifle kills, in a round where the others get about 20%.*
     - (v214) **Sniper headshots** (`hssn`): the same for sniper rifles, against each rifle's own share (L96A1 0.47, SVD 0.37 and so on): 6 or more kills and chance < 1 in 10,000.
+    - (v277) **Against his weapons at his distances.** Each kill counts with what its weapon gives everyone (L85A1 0.29, AK-101 0.26, G36E 0.21 …) and its distance (×0.83 under 10 m, ×0.99 to 25, ×1.12 to 50, ×1.30 further - 876 Karkand rounds), times the round's own level: the others' headshots against what their weapons and distances give. A man with the L85A1 at range among AK-101s no longer looks lucky by the round alone (MysteryOrNot, Karkand 11.11 21:55: 20 of 35, the others 22%, his weapon and distances 28% - 1 in 3,100). The card shows both shares.
 
 13. **Triggerbot** (`trigger`). The gun fires the instant the crosshair lands on an enemy:
     - the enemy is 8 m or more away;
@@ -121,6 +122,7 @@ See "Lying down" above: for a prone shooter these hints can be wrong either way.
     - the kill comes 0.15 s or less after it lands (or the trigger is pressed between 0.05 s before and 0.12 s after).
     - Shows up from **6** such kills and chance < 1 in 1,000.
     - *Example: six times, the crosshair sweeps across an enemy and the shot goes off exactly as it touches him.*
+    - (v277) **The others' share 8% at the least** (`TRIG_BASE`). Honest hands do this 8-9% of the time; a round whose others had none (0 of 37, Karkand 11.11 21:10) put the bar at 2.3% and named a man for 4 of 8. A triggerbot still shows: 4 of 6, 5 of 8-10, 6 of 15.
 
 14. **Smooth aim** (`smooth`). An enemy 10 m or more away moves across the view at 4°/s or more, and over the last second the crosshair stays on average within 0.5° of him. From **4** such kills. (Since v225 the view is where the head looks, not where the body faces: aim reads 3× more exact for everyone, so the old 1.2° and 3 kills would have caught three honest players in nine rounds.)
     - *Example: a running enemy is tracked perfectly; the crosshair is glued to him for a full second.*

@@ -5,6 +5,23 @@ update the server does by itself whatever a version needs: decoding again when t
 every round up again when the round summaries changed (`SUM_V`), and the background analysis going over every round again
 when the hint rules changed (`HINTS_V`).
 
+## v277
+
+**Triggerbot and Headshots: fewer false alarms from the round alone** (Sagara: MysteryOrNot, Karkand 11.11 21:10
+"Triggerbot 4 of 8" and 21:55 "Headshots 20 of 35" - «Підкажи, чому це підозріло? … На основі яких даних?», then «Так
+давай фікс»). No decoder change (`d38e19bde4`), the round summaries unchanged; hint rules version 32.
+
+- Triggerbot: the round's others had 0 of 37 such kills with the press at the moment the aim landed, so the bar was 2.3%
+  and 4 of 8 came out at 1 in 52 thousand. Honest hands do it 8-9% of the time (39 =FL= rounds: the others 125 of 1355, he
+  16 of 205). Now the others' share counts as 8% at the least (`TRIG_BASE`, a new threshold); the card says "counted as
+  8%" when it was lower. A triggerbot still shows: 4 of 6, 5 of 8-10, 6 of 15.
+- Headshots: all 35 of his were L85A1 kills, the others' AK-101s and G36Es. Every weapon has its own share (the L85A1
+  0.29, AK-101 0.26, G36E 0.21 - the table the player page already uses) and the share grows with the distance (876
+  Karkand rounds: x0.83 under 10 m, x0.99 to 25, x1.12 to 50, x1.30 further). Now his kills are compared with what his
+  weapons give at his distances, at the round's own level (the others' heads against what their weapons and distances
+  give); the card adds "his weapons at his distances N%". The 876 rounds: 25 such hints before, 21 now (out: L85A1
+  shooters at range; in: a man's MG36 / G36E rounds); 11.11 21:55 - 28%, 1 in 3,100: no hint.
+
 ## v276
 
 **Ammo: a support refills himself from his own ammo bag** (Sagara: =FL= arclight441, Karkand 10.11 18:47, "20 × Grenade
