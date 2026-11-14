@@ -5,6 +5,28 @@ update the server does by itself whatever a version needs: decoding again when t
 every round up again when the round summaries changed (`SUM_V`), and the background analysis going over every round again
 when the hint rules changed (`HINTS_V`).
 
+## v278
+
+**Player names on the PB / bf2.top servers** (Sagara: 40 demos from the BF2 Playerbase Discord, #demo-files, 06-10.11 -
+«Чи можу я використати їх?», then «Так» to the release). **The decoder changes** (`42834d27e1`): the server decodes every
+round with its demo again by itself; the hint rules and the round summaries unchanged (the background analysis looks
+again at the rounds decoded anew, as after every decoder change).
+
+- On PB Berlin 1, PB Amsterdam 1 and skascz.bf2.top everyone already on the server when the round began came out as
+  "Player 0", "Player 1" … (124 player rows in the 40 demos); only those who joined later had their names. The demo's
+  opening there is two big records: the map rotation (51 maps, 1282 bytes) begins in the first and ends in the second,
+  and the players follow it in the second. A long message cut by the record's end was dropped, and the next record's
+  first bytes (its rest) stopped the reading before the players. Now such a message goes on in the next record: its last
+  pieces first, then what comes after it (the first record ends with one more byte, 0x04, that is not a piece:
+  945 + 337 = 1282).
+- bf2.breiker.net mix gather NL: the server's settings (its name and welcome, ticket ratio, no vehicles, …) and its
+  rotation were cut the same way and are read now too. With the mode and size known from the rotation, Karkand's 4v4
+  rounds take the conquest 16 layout: the first flag is "Market Place" (as on the PB servers), not "Market".
+- A message read whole for the first time can't stop a round: what it gives is skipped if it doesn't read.
+- The 40 demos (20 breiker, 14 PB Berlin 1, 3 PB Amsterdam 1, 3 skascz): no "Player N" left; 23 rounds come out as with
+  `d38e19bde4` but for the names, the 17 others differ only in Karkand's flag name and, in one empty Jalalabad round
+  (08.11 22:07), team 1's starting tickets (100, not 0).
+
 ## v277
 
 **Triggerbot and Headshots: fewer false alarms from the round alone** (Sagara: MysteryOrNot, Karkand 11.11 21:10

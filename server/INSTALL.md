@@ -1180,6 +1180,12 @@ each time). No new threshold. Nothing to do.
 looks at every round again by itself (Triggerbot: the round's others' share 8% at the least; Headshots: against his
 weapons at his distances). One new threshold, `TRIG_BASE` (0.08, advanced, under Triggerbot). Nothing to do.
 
+(v278) **The decoder changes** (`42834d27e1`: on the PB / bf2.top servers the players already on the server when the
+round began get their names - they were "Player N"; bf2.breiker.net's settings and rotation are read too): the server
+decodes every round with its demo again by itself, then the background analysis looks at those rounds again. Rounds whose
+demo is gone keep the old decoder's file. The hint rules and the round summaries unchanged, no new threshold. Nothing to
+do; `sudo bf2replay-status` shows how many rounds are done and how many are left.
+
 ### The hints' thresholds: the site's and each admin's own (v227)
 
 Every threshold of the hints (208 of 65 hints since v267: times, angles, distances, counts, odds) can be set from the site's page:

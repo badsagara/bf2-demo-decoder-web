@@ -1291,7 +1291,7 @@ body.mbar-on { padding-bottom: 72px; }
 (() => {
 'use strict';
 // the viewer's version: shown next to the name in the header; the build scripts name the zips after it
-const APP_VERSION = 'v277';
+const APP_VERSION = 'v278';
 // (v196) the admins' part of the page (server/admin-round.js: the hints for admins and all that goes with them) is not in
 // this page: the admin server hands it over once an admin has logged in (adminLoad, the Admin tab), and it puts here what
 // the page calls
@@ -10703,20 +10703,37 @@ function rotationOf(d, mapName) {
 function preambleParse(pres, mapName) {
   const out = { players: [] }, u16 = (d, i) => d[i] | (d[i + 1] << 8), u32 = (d, i) => (d[i] | (d[i + 1] << 8) | (d[i + 2] << 16) | (d[i + 3] << 24)) >>> 0;
   const okCh = c => (c >= 32 && c < 127) || c >= 160;
+  const done = (kind, d) => {
+    try {   // (v278) a message read whole across two records for the first time can't stop the round
+      if (kind === 0) out.settings = serverInfo(d) || undefined;
+      else if (kind === 2) { const m = mapInfo(d); if (m) { out.maxPlayers = m.maxPlayers; out.commander = m.commander; out.mapMode = m.mode; } }
+      if (kind === 5 && d.length >= 4) {   // the rotation
+        const q = rotationOf(d, mapName);
+        if (q.found) { out.mode = q.mode; out.size = q.size; }
+        out.rotation = q.rotation;
+      }
+    } catch (e) { }
+  };
+  // (v278) a long message the record's end cuts goes on in the next record: its last pieces first, then the messages after
+  // it. PB Berlin 1, PB Amsterdam 1, skascz.bf2.top (2026-11): two big records, the rotation (51 maps, 1282 bytes) ends in
+  // the second and every player already on the server follows it there - they all stayed "Player N"; the first record
+  // ends with one more byte (0x04) that is not a piece (945 + 337 = 1282). bf2.breiker.net: the server's settings (272
+  // bytes) and the rotation were cut the same way - read now too (its players start records of their own: named before)
+  let pend = null;
   for (const p of pres) {
     let i = 2;
+    if (pend) {
+      const { kind, len, d } = pend; pend = null;
+      while (d.length < len && i + 2 <= p.length && p[i] === 0x04) { const n = p[i + 1]; for (let k = 0; k < n && i + 2 + k < p.length; k++) d.push(p[i + 2 + k]); i += 2 + n; }
+      if (d.length === len) done(kind, d);
+      else { if (i + 2 > p.length) pend = { kind, len, d }; continue; }
+    }
     while (i < p.length) {
       if (p[i] === 0x84 && i + 9 <= p.length) {
         const kind = u32(p, i + 1), len = u32(p, i + 5), d = []; i += 9;
         while (d.length < len && i + 2 <= p.length && p[i] === 0x04) { const n = p[i + 1]; for (let k = 0; k < n && i + 2 + k < p.length; k++) d.push(p[i + 2 + k]); i += 2 + n; }
-        if (d.length !== len) break;
-        if (kind === 0) out.settings = serverInfo(d) || undefined;
-        else if (kind === 2) { const m = mapInfo(d); if (m) { out.maxPlayers = m.maxPlayers; out.commander = m.commander; out.mapMode = m.mode; } }
-        if (kind === 5 && len >= 4) {   // the rotation
-          const q = rotationOf(d, mapName);
-          if (q.found) { out.mode = q.mode; out.size = q.size; }
-          out.rotation = q.rotation;
-        }
+        if (d.length !== len) { if (i + 2 > p.length) pend = { kind, len, d }; break; }   // the record ends (at most a byte left): on in the next
+        done(kind, d);
       } else if ((p[i] & 31) === 5 && i + 39 <= p.length) {
         let h = 0; for (let k = 6; k >= 0; k--) h = h * 256 + p[i + k];
         let e = i + 7, nm = ''; while (e < i + 39 && p[e] && okCh(p[e])) nm += String.fromCharCode(p[e++]);

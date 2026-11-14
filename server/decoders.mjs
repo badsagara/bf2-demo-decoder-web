@@ -31,6 +31,9 @@ SAME_ROUNDS['9a24b03b61'] = [{ from: ['777ef24786'] }];
 // (v266) d38e19bde4 has no rule: it keeps each placed charge's height where it came to rest (h) and whether it went off
 // (went) - for Hidden mine (todo 329); the rest of the round byte for byte as 9a24b03b61's (3 demos checked), but every
 // round with its demo is decoded again to get the heights (rounds whose demo is gone keep theirs, with no heights)
+// (v278) 42834d27e1 has no rule: a long message of the demo's opening cut by a record's end goes on in the next record
+// (preambleParse) - on the PB / bf2.top servers the players already on the server were "Player N", and bf2.breiker.net's
+// settings and rotation were not read (Karkand's 16 layout then) - so every round with its demo is decoded again
 // the rules for a decoder: [{ from: [hashes], except: Set of maps }]
 export function sameRules(hash) {
   const S0 = SAME_ROUNDS[hash];
