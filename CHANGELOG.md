@@ -5,6 +5,24 @@ update the server does by itself whatever a version needs: decoding again when t
 every round up again when the round summaries changed (`SUM_V`), and the background analysis going over every round again
 when the hint rules changed (`HINTS_V`).
 
+## v279
+
+**Crouch macro - a new hint for admins, in shadow** (Sagara: «зроби crouch macro для адмінів», after a 2007 AutoHotkey
+forum thread of BF2 macros - a crouch / stand loop of `Sleep 100`). No decoder change (`42834d27e1`), the round
+summaries unchanged; hint rules version 33.
+
+- 24 or more crouch dips in a row (stand - crouch - stand, each crouch 1 s at most, the next within 1 s), every dip
+  starting within 0.03 s of a steady beat and every crouch within 0.027 s of their mean length. A script's loop keeps
+  both (a loop of 0.109 / 0.109 s shows 0.016 s off the beat, 0.2 / 0.2 s none); a hand drifts and holds the key a
+  different time each press (made-up hands at 3-5 % timing noise and 10-20 % in the hold: 0.032-0.043 s off, crouches
+  +-0.03-0.06).
+- 65 demos (=FL= 42, other servers 19, 4 PB league matches): no hint, every other hint the same as v278. The steadiest runs of 24 - one player, 0.038-0.054 s
+  off the beat with crouches +-0.044-0.059 (32-44 dips in a row at 2.6 a second, three rounds); the league's players
+  crouch in short taps (0.1-0.5 s) at no beat, never 12 in a row.
+- New thresholds `CRM_N` 24, `CRM_OFF` 0.03 s, `CRM_DOFF` 0.027 s, `CRM_GAP` / `CRM_DIP` 1 s (advanced). In shadow: only
+  the site's owner (and the accounts with the right to the site's thresholds) see it while it is new.
+- Not caught: a script whose presses reach the server with network jitter - in the demo it looks like a hand.
+
 ## v278
 
 **Player names on the PB / bf2.top servers** (Sagara: 40 demos from the BF2 Playerbase Discord, #demo-files, 06-10.11 -

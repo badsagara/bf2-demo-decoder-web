@@ -1186,6 +1186,10 @@ decodes every round with its demo again by itself, then the background analysis 
 demo is gone keep the old decoder's file. The hint rules and the round summaries unchanged, no new threshold. Nothing to
 do; `sudo bf2replay-status` shows how many rounds are done and how many are left.
 
+(v279) No decoder change (`42834d27e1`), the round summaries unchanged. Hint rules version 33: the background analysis
+looks at every round again by itself (a new hint, Crouch macro, in shadow). New thresholds `CRM_N`, `CRM_OFF`, `CRM_DOFF`
+and, advanced, `CRM_GAP`, `CRM_DIP` (under Crouch macro). Nothing to do.
+
 ### The hints' thresholds: the site's and each admin's own (v227)
 
 Every threshold of the hints (208 of 65 hints since v267: times, angles, distances, counts, odds) can be set from the site's page:

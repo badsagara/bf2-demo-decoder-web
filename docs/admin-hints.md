@@ -1,4 +1,4 @@
-# Admin hints — what each one means and when it shows up (v277)
+# Admin hints — what each one means and when it shows up (v279)
 
 > **For admins only.** This file describes the hint rules and thresholds that are kept out of the public page. Don't
 > share it with players. A copy of the project's `admin-hints-en.md`; back to [the docs](README.md) · [admin guide](admin-guide.md).
@@ -249,6 +249,8 @@ From v214 the decoder keeps two more things from the demo (the server decodes ev
 45. **Spot rhythm** (`spotbot`). 10 spots in a row, 1.5 s or more apart, varying 10% or less (by hand: 36% or more). A key on a timer.
 46. **Anti-AFK script** (`afkbot`). For 180 s or more, alive on foot inside an 8 m circle, moving (so Idle misses it) and never firing, walking the same path again and again (2–60 s a turn, back to within 0.5 m). **Minor** (rules).
 47. **Prone spam** (`prone`). Dropped to the ground 12 or more times in 30 s (by hand: up to 8): dolphin diving. **Minor** (rules).
+71. **Crouch macro** (`crmacro`, v279, **in shadow**). A crouch / stand loop of a script (AutoHotkey and the like): **24** or more crouch dips in a row (stand → crouch → stand, each crouch up to 1 s, the next within 1 s), every dip starting within **0.03 s** of a steady beat and every crouch within **0.027 s** of their mean length (`CRM_N`, `CRM_OFF`, `CRM_DOFF`; `CRM_GAP`, `CRM_DIP` advanced). The demo keeps the stance to the tick (1/30 s): a loop of 0.109 / 0.109 s shows 0.016 s off the beat, 0.2 / 0.2 s none; a hand drifts and holds the key a different time each press. 65 demos (=FL=, other servers, 4 PB league matches): no hint — the steadiest runs of 24 came 0.038 s+ off the beat with crouches ±0.044 s+; the league's players crouch in short taps (0.1–0.5 s) at no beat. A script whose presses reach the server with network jitter looks like a hand and is not caught.
+    - *Example: 40 crouches in 9 s, each 0.2 s, every 0.4 s to the tick.*
 48. **Bunny hop** (`bhop`). 15 or more jumps in 15 s (by hand: up to 13 in 43 demos). **Minor** (rules). (v235: 20 before — but a jump on flat ground lasts about 0.9 s, so the game allows only 16–17 in 15 s, and 20 needed slopes.)
 
 What the demo can't show well: a recoil script on an automatic weapon. Fifteen shots a second and the hand pulling down come out netted in each 0.1 s record. (v254) Netted, but never still: in 44 demos every burst of a hand (152 of them) moved his view 0.05° a record or more — so a script that holds the view **dead still** shows, see *Recoil script* (64); one that pulls down a little unevenly, like a hand, does not. (v245) But a **sniper rifle through its scope** does kick the view in the demo, and that is checked — see *No recoil* (61). Firing a bolt-action rifle the instant it is ready also can't be told apart from a man who keeps pressing the trigger (Clicker catches the even rhythm of a script).
