@@ -34,6 +34,9 @@ SAME_ROUNDS['9a24b03b61'] = [{ from: ['777ef24786'] }];
 // (v278) 42834d27e1 has no rule: a long message of the demo's opening cut by a record's end goes on in the next record
 // (preambleParse) - on the PB / bf2.top servers the players already on the server were "Player N", and bf2.breiker.net's
 // settings and rotation were not read (Karkand's 16 layout then) - so every round with its demo is decoded again
+// (v280) 89ed798d29 has no rule: a trigger press held when a man's ghost ends (kicked or left with the button down, or at
+// the round's end) is kept, and a man the game gives his earlier score back on joining again is not counted twice - most
+// rounds change (a press held at the end is common), so every round with its demo is decoded again
 // the rules for a decoder: [{ from: [hashes], except: Set of maps }]
 export function sameRules(hash) {
   const S0 = SAME_ROUNDS[hash];

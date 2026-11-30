@@ -1190,6 +1190,12 @@ do; `sudo bf2replay-status` shows how many rounds are done and how many are left
 looks at every round again by itself (a new hint, Crouch macro, in shadow). New thresholds `CRM_N`, `CRM_OFF`, `CRM_DOFF`
 and, advanced, `CRM_GAP`, `CRM_DIP` (under Crouch macro). Nothing to do.
 
+(v280) **The decoder changes** (`89ed798d29`: a trigger press held when a man was kicked or left - or at the round's end -
+is kept, it was lost; a man the game gives his earlier score back when he joins again is no longer counted twice): the
+server decodes every round with its demo again by itself, then the background analysis looks at those rounds again.
+Rounds whose demo is gone keep the old decoder's file. The hint rules and the round summaries unchanged, no new
+threshold. Nothing to do; `sudo bf2replay-status` shows how many rounds are done and how many are left.
+
 ### The hints' thresholds: the site's and each admin's own (v227)
 
 Every threshold of the hints (208 of 65 hints since v267: times, angles, distances, counts, odds) can be set from the site's page:

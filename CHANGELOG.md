@@ -5,6 +5,30 @@ update the server does by itself whatever a version needs: decoding again when t
 every round up again when the round summaries changed (`SUM_V`), and the background analysis going over every round again
 when the hint rules changed (`HINTS_V`).
 
+## v280
+
+**No trigger after a kick, and the score of a man who came back counted twice** (Sagara: «Є підказка по гравцю Сосиска.
+No trigger», Karkand 30.11 21:24, then «Роби виправлення»). **The decoder changes** (`89ed798d29`): the server decodes
+every round with its demo again by itself; the hint rules and the round summaries unchanged (the background analysis
+looks again at the rounds decoded anew, as after every decoder change).
+
+- The game sends a fire button's state when it changes: a press is kept when its release comes. A man kicked or gone
+  with the button down never sends the release, and his press was dropped. SoSiSkA pressed the trigger at 12:12.43 (30
+  rounds in the magazine), Prowler77 went 100 -> 63 -> 13 -> dead at 3 m, and 0.27 s after the kill the server kicked
+  SoSiSkA: no press was left, so a real kill gave a strong No trigger hint. Now such a press is kept up to his last
+  record; the same for a press held at the round's end.
+- The game may give a man who joins again in the same round his earlier score, kills and deaths back (SoSiSkA, kicked
+  and in again 40 s later: 41 / 12 / 6 before, the new ghost's first score 41 / 12 / 7). The decoder took every new
+  ghost for one counted from zero and added the earlier totals again: the site showed 190 / 49 / 25 for the game's 149 /
+  37 / 19, and him at the top of the round (the top is #!FC Floffy, 159). Now a new ghost whose first score, kills and
+  deaths are at or above the old ghost's has them already; one that starts below them is added up as before (=FL= 20:37:
+  sunnyghost 0 + 75).
+- Old and new decoder on 5 demos (=FL= 30.11 21:24 and 20:38, 25.11 21:03; SiC 28.11 00:07; PB Berlin 26.11 21:45): No trigger
+  1 -> 0 (SoSiSkA's); the score changed for 9 men, every one of them now equal to the game's own last score in the demo
+  (=FL= 30.11 20:38: =DOG= senior-canardo 195 -> 117, GR kavalara 173 -> 101; 21:24: kevin_d 82 -> 44, FrOps chicozoba
+  60 -> 50 …); all 9 comebacks with a score had their totals given back by the game. Everything else the same but for
+  presses held at a kick or at the round's end (one to four a round).
+
 ## v279
 
 **Crouch macro - a new hint for admins, in shadow** (Sagara: «зроби crouch macro для адмінів», after a 2007 AutoHotkey

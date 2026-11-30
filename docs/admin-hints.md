@@ -1,4 +1,4 @@
-# Admin hints — what each one means and when it shows up (v279)
+# Admin hints — what each one means and when it shows up (v280)
 
 > **For admins only.** This file describes the hint rules and thresholds that are kept out of the public page. Don't
 > share it with players. A copy of the project's `admin-hints-en.md`; back to [the docs](README.md) · [admin guide](admin-guide.md).
@@ -136,7 +136,7 @@ See "Lying down" above: for a prone shooter these hints can be wrong either way.
 17. **No spread** (`spread`). A kill farther away than the weapon's spread allows: shotgun 40 m, pistol 150 m, SMG 120 m, rifles and machine guns 250 m (sniper rifles not checked). Also a kill farther than the bullet can travel at all. **Strong**. (v274) **Not a kill by a charge of his the demo has no blast for**: the game sometimes names in a kill the gun the killer last held, though his claymore, AT mine or C4 killed (v221 found those by the charge's blast); now also by the charge itself going from where it lay within 1 s of the kill and 12 m of the victim, when he was 60 m+ off and pressed nothing in the 1.5 s before (with a blast, as before, also when he or the victim sat in a vehicle; without one a rocket of his by a vehicle takes his claymore with it). Karkand 01.11 20:18: shawiniguner "AK-101 294 m" - he had died and spawned a sniper 300 m off 1.6 s before; =OLD= Bismuthshock fell from full health 8 m from his claymore, gone 0.5 s later, no blast in the demo (Sagara, Review). The 26 test demos (11,646 kills): 3 such kills (also M249 194 m, AK-47 173 m), all claymores now, in the kill feed and the statistics too.
     - *Example: a shotgun kill at 90 m.*
 
-18. **No trigger** (`nofire`). A bullet kill on foot, but no trigger was pressed in the 1.5 s before it. **Strong**.
+18. **No trigger** (`nofire`). A bullet kill on foot, but no trigger was pressed in the 1.5 s before it. **Strong**. (v280) **A press he still held when he was kicked or left counts**: the demo had the press but not its release (that never comes once he is off the server), and such a press was lost - Karkand 30.11 21:24, 12:12: SoSiSkA pressed 0.2 s before killing Prowler77 at 3 m and was kicked 0.27 s after the kill. A press held at the round's end is kept the same way.
     - *Example: the victim dies to his rifle, but the demo shows he never pulled the trigger.*
 
 ## Movement

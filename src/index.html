@@ -1291,7 +1291,7 @@ body.mbar-on { padding-bottom: 72px; }
 (() => {
 'use strict';
 // the viewer's version: shown next to the name in the header; the build scripts name the zips after it
-const APP_VERSION = 'v279';
+const APP_VERSION = 'v280';
 // (v196) the admins' part of the page (server/admin-round.js: the hints for admins and all that goes with them) is not in
 // this page: the admin server hands it over once an admin has logged in (adminLoad, the Admin tab), and it puts here what
 // the page calls
@@ -16761,18 +16761,26 @@ async function buildTimeline(r) {
   // per person: sb = [t, score, kills, deaths, team kills, teamwork] at each change, squad = [t, squad (0 none), leader 1/0],
   // cmdr = [t, 1/0], rank = [t, rank], ping = [t, ms] (a change of 15+ ms, or 30 s on). Someone who left and joined
   // again has a new ghost counted from zero: his earlier totals are added (the scoreboard of the whole round; =FL= 20:37:
-  // sunnyghost 0 + 75, Kakarotto22's parser).
+  // sunnyghost 0 + 75, Kakarotto22's parser). (v280) But the game may give him his earlier totals back (kicked and in
+  // again 40 s later: SoSiSkA, =FL= 30.11 21:24 - 41 / 12 / 6 before, the new ghost's first score 41 / 12 / 7; added
+  // again the site showed 190 / 49 / 25 for the game's 149 / 37 / 19): a new ghost whose first score is at or above the
+  // old one's score, kills and deaths (with kills or deaths in them) has them already - not added twice.
+  // (v280) A press still held when a ghost ends (kicked or left with the button down: the release never comes) is kept,
+  // up to his last record - it was dropped (SoSiSkA, same round, 12:12: pressed at 732.43, killed Prowler77 at 732.63,
+  // kicked at 732.9 - a No trigger hint for a real kill); the same for a press held at the round's end.
   const exact = new Map();
   if (r.pgs && r.pgs.length) {
     const sessOf = (idx, tt) => { let nm = null, j = -1, k = 0; for (const [ts, n] of epochs.get(idx) || []) { if (ts <= tt) { nm = n; j = k; } k++; } return [entKey.get(nm ? 'n:' + nm : 'i:' + idx), idx + ':' + j]; };
     const S = new Map();
+    const pressEnd = s => { for (let k = 0; k < 3; k++) { const o = s.fo[k]; if (o === null) continue; const b = Math.max(o, s.lastT ?? o); s.fire.push(s.fa[k] != null ? [o, b, k, s.fa[k]] : [o, b, k]); s.fo[k] = null; } };
     for (const [tt, idx, f] of r.pgs.sort((a, b) => a[0] - b[0])) {
       const [pl, src] = sessOf(idx, tt); if (pl === undefined || !P.has(pl)) continue;
       let s = S.get(pl);
-      if (!s) S.set(pl, s = { src, base: [0, 0, 0, 0, 0], cur: [0, 0, 0, 0, 0], sb: [], squad: [], cmdr: [], rank: [], ping: [], fire: [], fo: [null, null, null], fa: [null, null, null], fmL: null, hid: [], out: [], oo: null, sw: [], sgs: [], spr: [] });
-      if (s.src !== src) { for (let k = 0; k < 5; k++) s.base[k] += s.cur[k]; s.cur = [0, 0, 0, 0, 0]; s.src = src; s.fo = [null, null, null]; if (s.oo) { s.out.push(s.oo); s.oo = null; } }
+      if (!s) S.set(pl, s = { src, base: [0, 0, 0, 0, 0], cur: [0, 0, 0, 0, 0], sb: [], squad: [], cmdr: [], rank: [], ping: [], fire: [], fo: [null, null, null], fa: [null, null, null], fmL: null, hid: [], out: [], oo: null, sw: [], sgs: [], spr: [], lastT: null, chk: null });
+      if (s.src !== src) { pressEnd(s); for (let k = 0; k < 5; k++) s.base[k] += s.cur[k]; s.chk = s.cur[1] > 0 || s.cur[2] > 0 ? s.cur.slice() : null; s.cur = [0, 0, 0, 0, 0]; s.src = src; if (s.oo) { s.out.push(s.oo); s.oo = null; } }
       const t2 = +tt.toFixed(2), last = L => L[L.length - 1];
       if (f.score !== undefined) {
+        if (s.chk) { const c = s.chk; s.chk = null; if (f.score >= c[0] && f.kills >= c[1] && f.deaths >= c[2]) for (let k = 0; k < 5; k++) s.base[k] -= c[k]; }
         s.cur = [f.score, f.kills, f.deaths, f.tk, f.teamwork];
         const row = [t2, ...s.cur.map((v, k) => v + s.base[k])], o = last(s.sb);
         if (!o || o.slice(1).some((v, k) => v !== row[k + 1])) s.sb.push(row);
@@ -16800,8 +16808,9 @@ async function buildTimeline(r) {
       if (f.spawnAt !== undefined && f.spawnAt - tt > 0.5 && (!s.sw.length || last(s.sw)[1] !== f.spawnAt)) s.sw.push([t2, f.spawnAt]);
       if (f.sg !== undefined && (!s.sgs.length || last(s.sgs)[1] !== f.sg)) s.sgs.push([t2, f.sg]);
       if (f.spr !== undefined && (s.spr.length ? last(s.spr)[1] !== f.spr : f.spr)) s.spr.push([t2, f.spr]);   // (v140) sprinting
+      s.lastT = t2;
     }
-    for (const s of S.values()) { if (s.oo) { s.out.push(s.oo); s.oo = null; } s.fire.sort((a, b) => a[0] - b[0]); }
+    for (const s of S.values()) { pressEnd(s); if (s.oo) { s.out.push(s.oo); s.oo = null; } s.fire.sort((a, b) => a[0] - b[0]); }
     for (const [pl, s] of S) exact.set(pl, s);
   }
   for (const en of ents) {
