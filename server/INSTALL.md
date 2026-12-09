@@ -1208,6 +1208,11 @@ threshold). Nothing to do.
 (v283) No decoder change (`89ed798d29`), the hint rules and the round summaries unchanged. Only the page `/damage/`
 changes (the material modifiers of a live 1.5 server; the A-10, Su-39 and Q-5 cannons). Nothing to do.
 
+(v284) No decoder change (`89ed798d29`), the round summaries unchanged. Hint rules version 34: the background analysis
+looks at every round again by itself (Inside an object: no hand grenades, the kills of one moment once, not the map's
+breakable objects nor shapes bullets go through, a man lying down looked at at his head; Inside an object, long: not
+those shapes either). No new threshold. Nothing to do.
+
 ### The hints' thresholds: the site's and each admin's own (v227)
 
 Every threshold of the hints (208 of 65 hints since v267: times, angles, distances, counts, odds) can be set from the site's page:

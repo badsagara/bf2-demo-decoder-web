@@ -1293,7 +1293,7 @@ body.mbar-on { padding-bottom: 72px; }
 (() => {
 'use strict';
 // the viewer's version: shown next to the name in the header; the build scripts name the zips after it
-const APP_VERSION = 'v283';
+const APP_VERSION = 'v284';
 // (v196) the admins' part of the page (server/admin-round.js: the hints for admins and all that goes with them) is not in
 // this page: the admin server hands it over once an admin has logged in (adminLoad, the Admin tab), and it puts here what
 // the page calls
@@ -3367,13 +3367,13 @@ function ownGround(G, q, prone) {
 // (v262, the v260 archive: 188 of its 195 Inside an object hints were men inside the US carrier - us_carrier_wasp_interior
 // / _back, walkable - and 2 a barrel and a crate that may have been blown away) not these
 const INSIDE_SKIP = /carrier|interior|destruct|barrel|crate/i;
-// (v267) only: that placement alone (its index)
-function insideObj(G, x, y, h, only) {
+// (v267) only: that placement alone (its index). (v284) skip: pi => true leaves that placement out (insideSkipFor)
+function insideObj(G, x, y, h, only, skip) {
   const L = G && G.cells.get((Math.floor(x / G.CELL) + 2048) * 4096 + Math.floor(y / G.CELL) + 2048); if (!L) return null;
   for (const pi of L) {
     if (only != null && pi !== only) continue;
     const Q = G.P[pi]; if (x < Q.lo[0] || x > Q.hi[0] || y < Q.lo[1] || y > Q.hi[1] || h < Q.lo[2] || h > Q.hi[2]) continue;
-    if (INSIDE_SKIP.test(G.names[Q.nm] || '')) continue;
+    if (INSIDE_SKIP.test(G.names[Q.nm] || '') || (skip && skip(pi))) continue;
     const M = G.meshes[Q.m], V = M.V, I = M.I, R = Q.R, wx = x - Q.p[0], wy = h - Q.p[1], wz = y - Q.p[2];
     const ox = R[0] * wx + R[3] * wy + R[6] * wz, oy = R[1] * wx + R[4] * wy + R[7] * wz, oz = R[2] * wx + R[5] * wy + R[8] * wz;
     let odd = 0;
@@ -3405,6 +3405,29 @@ function insideObj(G, x, y, h, only) {
 // corridors - 79 players inside dam_bottom over a month; not counted as inside a shape by the soldiers' hints (the mines'
 // one keeps them). BODY_T: a body's seconds before it stops counting as alive (normalize)
 const INSIDE_WALK = /^dam_/i, BODY_T = 2, INSTAY_DEEP = 1;   // (v270) Inside an object, long: his eye this deep (m) - his middle need not be in too
+// (v284, Magic295 on Karkand 08.12 20:18: Inside an object for lying 0.27 m into the end of a wooden fence - fence_dest,
+// boards 7 cm thick with gaps, bullets go through, hit once to 22 of its 50 hit points, never broken - when one grenade
+// of his killed two men) the soldiers' hints (Inside an object and its long kind) leave out the map's breakable objects
+// (D.brk - fences, signs, carts, trestles...: the game can take them away; named *_dest or not, as Karkand's "fence") and
+// shapes whose faces are mostly (INSIDE_PEN) ones bullets go through - in them he is no safer than outside. The shapes of
+// the hints so far are 0-13 % such faces (the old city wall, the rock piles, Highway Tampa's gatehouse, the houses of
+// Wake and Mashtuur, Midnight Sun's bridge ramp, Dragon Valley's barrack); fence_dest and fence 100 %
+const INSIDE_PEN = 0.9, INSIDE_BRK = /_dest?$|destructible/i;
+function insideSkipFor(G, D) {
+  if (!G) return null;
+  const brk = D && D.brk ? D.brk : null;
+  if (G._insk && G._insk.brk === brk) return G._insk.f;
+  const names = new Set(brk ? brk.map(o => o.name) : []), memo = new Map();
+  const f = pi => {
+    let v = memo.get(pi); if (v !== undefined) return v;
+    const Q = G.P[pi], nm = G.names[Q.nm] || ''; v = names.has(nm) || INSIDE_BRK.test(nm);
+    if (!v && G.penKnown) { const M = G.meshes[Q.m];
+      if (M.penShare == null) { const nf = M.I.length / 3; let p = 0; for (let k = 0; k < nf; k++) if (G.pen[G.mat[M.f0 + k]]) p++; M.penShare = nf ? p / nf : 0; }
+      v = M.penShare >= INSIDE_PEN; }
+    memo.set(pi, v); return v;
+  };
+  G._insk = { brk, f }; return f;
+}
 // (v267) the distance from a point (east, north, up) to the nearest face of placement pi's mesh (m): how deep inside it
 function meshDist(G, pi, x, y, h) {
   const Q = G.P[pi], M = G.meshes[Q.m], V = M.V, I = M.I, R = Q.R, wx = x - Q.p[0], wy = h - Q.p[1], wz = y - Q.p[2];

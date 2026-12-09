@@ -5,6 +5,31 @@ update the server does by itself whatever a version needs: decoding again when t
 every round up again when the round summaries changed (`SUM_V`), and the background analysis going over every round again
 when the hint rules changed (`HINTS_V`).
 
+## v284
+
+**Inside an object: a grenade, a fence's end and a man lying down** (Sagara: «в цьому демо є підказка для адміністратора
+... Magic знаходився в текстурі. Я підозрюю, що він дивився або крізь щілини в заборі, або забор був нищений. Перевір обидві
+теорії», Karkand 08.12 20:18, then «Так» to the fix). No decoder change (`89ed798d29`), the round summaries unchanged; hint
+rules version 34 (the background analysis looks at every round again).
+
+- What the hint was: "Magic295 2 kills inside fence_dest" - both kills one M67 grenade, thrown at 36:05.6 as he lay at
+  the south end of a wooden fence and gone off 40 m away at 36:08.3 (SALTYB, Vo1k[rus]). The fence was not broken: the
+  demo has its one hit (7:29.8, 22 of its 50 hit points left) and nothing after; its shape is 21 boards 7 cm thick with
+  gaps of up to 25 cm and a rail at a lying man's eye height, but he was not looking through them - he lay across the
+  fence's end, 0.27 m in, his head 0.4 m ahead on the far side (his grenades left from the fence's far face). The rule
+  looked at a lying man over his middle.
+- Inside an object no longer counts a hand grenade's kills (it goes off seconds after the throw, as a mine's or a C4's
+  kill says nothing of where he was); counts the kills within 1 s of each other once (the card: "N moments (M kills)");
+  leaves out the map's breakable objects (fences, signs, carts - what the game can take away, `*_dest` or not) and shapes
+  whose faces are mostly (90 %) ones bullets go through (he is no safer in them than outside: both Karkand fences are
+  100 %, the shapes of every earlier hint 0-13 %); and looks at a man lying down at his head, 0.4 m ahead along his facing
+  (as the sight hints since v241). Inside an object, long leaves out the same shapes.
+- Old and new rules on six rounds (=FL= 08.12 20:18, 30.11 21:24 and 20:38, 25.11 21:03; SiC Karkand 06.10 10:16; Road to
+  Jalalabad 01.10 18:33): Magic295's hint gone; ZdarovaByli (inside the old city wall) 34 -> 25 kills - his 9 grenades
+  out, his 25 RPK-74 kills stay, his head 1.1 m or more inside the wall at every one; 8964 MisterLok (inside the rock pile)
+  12 -> 11 - a grenade out, his head 0.17-0.48 m inside; Inside an object, long unchanged (ZdarovaByli, 26 min); every
+  other hint of the six rounds the same.
+
 ## v283
 
 **Weapon damage: the modifiers of a live 1.5 server** (Sagara sent its `Common_server.zip`: the 1.50 patch does not carry
