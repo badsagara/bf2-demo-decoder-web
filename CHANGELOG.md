@@ -5,6 +5,55 @@ update the server does by itself whatever a version needs: decoding again when t
 every round up again when the round summaries changed (`SUM_V`), and the background analysis going over every round again
 when the hint rules changed (`HINTS_V`).
 
+## v283
+
+**Weapon damage: the modifiers of a live 1.5 server** (Sagara sent its `Common_server.zip`: the 1.50 patch does not carry
+it, so v281-v282 used the 1.0 base game's). Only `/damage/` changes; no decoder change (`89ed798d29`), the hint rules and
+the round summaries unchanged.
+
+- The 1.5 table (5054 cells) differs from 1.0 only in a new material 113, the 30 mm shells of the A-10, Su-39 and Q-5,
+  a copy of the 20 mm row; the rifle grenade against infantry (0 -> 1); and repairing helicopters. Every figure the page
+  showed stays as it was.
+- New rows: the A-10 and the Su-39 / Q-5 cannons.
+- The rifle grenade's direct hit: its round has no damage line in 1.5, so the engine's default of 10 applies (the page
+  said none; 1.0 had 125). Before its 0.3 s arming delay it does not go off.
+
+## v282
+
+**Weapon damage: the game's own rules** (Sagara: «M95 … точно знаю, що вона не вбиває в тіло (не в голову) з одного
+пострілу. Перевір це. А також перевір все інше»). Only `/damage/` changes; no decoder change (`89ed798d29`), the hint
+rules and the round summaries unchanged.
+
+- An empty cell of the material table is not ×1: the game then takes the cell of the attack material against "Default"
+  (0), and only when that one is empty too, 1 (`MaterialManager::getDamageMod`, as OpenBF2 reconstructs it). For the .50
+  calibre that cell is 0.5: the M95 does 95 hp to the body and to body armour, two shots (the page said one), the heavy
+  machine guns and the light helicopters' guns 50, two as well; the same against the thin metal of light vehicles (a heavy
+  MG sets a FAAV on fire in 14 hits, not 7). For the knife and the defibrillator against vehicles it is 0. The old "Giant
+  Grid O' Death" has the same mistake. Every other infantry figure stays as it was.
+- A blast hits in full within 20% of its radius, then weakens evenly to nothing (`explosion-hotspot` 0.2): one grenade
+  kills within about 3.9 m (was 2.6), C4 4.2 m (3.5), a claymore 9 m (7.5).
+- A round that hits a vehicle bursts about 0.1 m off its armour, so its full blast lands too: each vehicle cell is now one
+  number (round + blast), no longer a range.
+- A vehicle catches fire at HP equal to `armor.criticalDamage` or below (it said below): in a few cells one hit less.
+- The angle of the hit does not change the damage (`damage-angle-mod-choke` 0); the page and the old table said it did.
+
+## v281
+
+**Weapon damage: a page of its own, `/damage/`** (Sagara: «згенеруй окрему сторінку з цими данними на англійскій мові,
+для сайту», then «Так» to the links and to opening it to everyone). No decoder change (`89ed798d29`), the hint rules and
+the round summaries unchanged.
+
+- How many hits each weapon of Battlefield 2 v1.5 takes: against a soldier's head, body, body armour and limbs (with
+  distance for pistols and shotguns), against every vehicle's armour zones (to set it on fire, or to destroy it), and a
+  full grid of weapon × target. Worked out in the page from the game's own figures (`Objects_server.zip` and
+  `Booster_server.zip` of the 1.50 patch, the material modifiers of `materialManagerSettings.con`), with what changed
+  since the old "Giant Grid O' Death" (patch 1.03): weaker AA missiles and rifle grenades, aircraft with fewer hit points,
+  thighs counting as body.
+- A **Damage** button beside Records in the page's header (behind ☰ on a phone) and a link at its foot; **Damage** in
+  the header of `/rounds/`, `/players/`, `/maps/`, `/records/` and `/credits/`; `/damage/` in `sitemap.xml`. The pages
+  are written again once (`WWW_VER` 8).
+- `/damage/` is open to everyone, like `/credits/`, even when the site is closed to guests (`access.mjs`).
+
 ## v280
 
 **No trigger after a kick, and the score of a man who came back counted twice** (Sagara: «Є підказка по гравцю Сосиска.

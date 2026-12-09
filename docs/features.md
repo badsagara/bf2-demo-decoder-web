@@ -389,7 +389,7 @@ Set on the admin page, card **Users and access** ([admin-guide.md](admin-guide.m
   `names.json`, `data/heat/`, `/players/`, `/maps/` — Players and maps; `data/stats/clans|vehicles|servers|server/|find/` —
   Stats; `/records/` — Records; `data/demos/` — Download demos; `/r/<round>` — Link previews or Watch rounds; `/p/<player>`
   — Link previews or Players and maps; the pictures and icons in `/assets/` — any part at all; `robots.txt`, `/login`,
-  `/admin` — always.
+  `/admin`, `/credits/` and `/damage/` (v281) — always.
 - **The page hides** what a visitor may not open: Rounds, Records, Stats, ⬇ Demo, the Players tab, Map page, ‹ Newer /
   Older ›, the Clip button, players' pages. Its header button reads **Log in**, or the account's name.
 - **Without All rounds** an account watches the rounds it gets a link to (a round's link, a player's page): the page

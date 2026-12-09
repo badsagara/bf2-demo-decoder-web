@@ -1196,6 +1196,18 @@ server decodes every round with its demo again by itself, then the background an
 Rounds whose demo is gone keep the old decoder's file. The hint rules and the round summaries unchanged, no new
 threshold. Nothing to do; `sudo bf2replay-status` shows how many rounds are done and how many are left.
 
+(v281) No decoder change (`89ed798d29`), the hint rules and the round summaries unchanged. A new page, `/damage/`
+(`site/damage/index.html`: the weapon damage tables of BF2 1.5), open to everyone like `/credits/` (`access.mjs`; admin.mjs
+restarts by itself). The pages `/rounds/`, `/players/`, `/maps/`, `/records/` are written again once (`WWW_VER` 8: Damage
+in their header). Nothing to do.
+
+(v282) No decoder change (`89ed798d29`), the hint rules and the round summaries unchanged. Only the page `/damage/`
+changes (the engine's damage rules: an empty material cell, the blast's full-strength core, a direct hit's blast, the fire
+threshold). Nothing to do.
+
+(v283) No decoder change (`89ed798d29`), the hint rules and the round summaries unchanged. Only the page `/damage/`
+changes (the material modifiers of a live 1.5 server; the A-10, Su-39 and Q-5 cannons). Nothing to do.
+
 ### The hints' thresholds: the site's and each admin's own (v227)
 
 Every threshold of the hints (208 of 65 hints since v267: times, angles, distances, counts, odds) can be set from the site's page:

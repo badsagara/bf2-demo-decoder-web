@@ -11,7 +11,7 @@ Contents: [The site at a glance](#the-site-at-a-glance) · [Logging in](#logging
 [Following a soldier](#following-a-soldier) · [What the map shows (Show ▾)](#what-the-map-shows-show-) ·
 [The panels and tabs](#the-panels-and-tabs) · [Clips](#clips-video-gif-or-a-game-video) ·
 [All rounds](#all-rounds) · [A player's page](#a-players-page) · [A map's page](#a-maps-page) · [Records](#records) ·
-[Stats](#stats) · [Links, previews, RSS](#links-previews-rss) · [On your own computer](#on-your-own-computer) ·
+[Stats](#stats) · [Weapon damage](#weapon-damage) · [Links, previews, RSS](#links-previews-rss) · [On your own computer](#on-your-own-computer) ·
 [Keys](#keys-and-mouse) · [Questions](#questions)
 
 ## The site at a glance
@@ -301,6 +301,16 @@ vehicles, anti-air guns, anti-air rockets from the ground, air-to-air missiles. 
   the flags that decide rounds.
 - **Search moments** — every kill of a map: filter by who, what with, how far, headshot, from a vehicle; a result opens
   the round at that moment.
+
+## Weapon damage
+
+`/damage/` (the **Damage** button; v281): how many hits each weapon of Battlefield 2 v1.5 takes, worked out from the game's
+own files. **Infantry** — shots to kill in the head, body, body armour (Assault, Support, AT) and arms or shins, by kit
+and, for pistols and shotguns, by distance; how far a grenade, C4 or shell still kills. **Against vehicles** — pick a
+vehicle: hits on each of its armour zones to set it on fire (it then dies by itself unless repaired) or to destroy it; a
+direct hit counts the round and its full blast (v282). **Full grid** — every weapon against
+one vehicle of each kind. **What changed** — what is different from the old "Giant Grid O' Death" (patch 1.03), and how
+it is worked out. Open to everyone.
 
 ## Links, previews, RSS
 

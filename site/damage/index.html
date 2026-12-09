@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weapon damage in BF2 1.5 · BF2 Round Replay</title>
+<meta name="description" content="How many shots, rockets or shells it takes in Battlefield 2 v1.5: every weapon against every hit zone and vehicle, computed from the game's own files, with what changed since the old Giant Grid O' Death (patch 1.03).">
+<link rel="canonical" href="https://bf2replaydecode.duckdns.org/damage/">
+<meta property="og:site_name" content="BF2 Round Replay"><meta property="og:title" content="Weapon damage in Battlefield 2 v1.5">
+<meta property="og:description" content="Shots to kill and hits to set a vehicle on fire, for every weapon of BF2 1.5, from the game's own files.">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- (v281, Sagara: "згенеруй окрему сторінку з цими данними на англійскій мові, для сайту") Weapon damage tables for
+     BF2 1.5. Open to everyone like /credits/ (server/access.mjs: public). (v282, Sagara: "M95 ... не вбиває в тіло з
+     одно пострілу") The engine's rules from OpenBF2: an empty material cell takes the (attack, Default) cell - the .50
+     calibre 0.5; a blast is full within 20% of its radius; a direct hit on a vehicle adds the full blast; a vehicle burns at
+     HP <= criticalDamage. (v283) The modifiers from the live 1.5 server's Common_server.zip; a round with no damage line
+     does the engine's default 10. Plain and inline like /credits/: the numbers are computed in the
+     browser from the data block at the bottom (damage, materials, hit points from Objects_server.zip / Booster_server.zip
+     of the 1.50 patch and materialManagerSettings.con). The site's own fonts, nothing from other hosts. -->
+<style>
+@font-face { font-family: "Saira Condensed"; font-weight: 700; font-display: swap; src: url("/assets/fonts/saira-condensed-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Archivo"; font-weight: 400; font-display: swap; src: url("/assets/fonts/archivo-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Archivo"; font-weight: 600; font-display: swap; src: url("/assets/fonts/archivo-latin-600-normal.woff2") format("woff2"); }
+:root { color-scheme: dark; --bg: #0e1310; --panel: #151c17; --panel-2: #1b241e; --line: #2b3830; --fg: #dde4d6; --muted: #8b9a89; --accent: #e2b547;
+  --head: #c98500; --body: #199e70; --vest: #0f6a4b; --limb: #9085e9; --disp: "Saira Condensed", "Arial Narrow", sans-serif; }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 60px; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 Archivo, system-ui, -apple-system, "Segoe UI", sans-serif; overflow-x: clip; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+header { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline; padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.brand { font: 700 20px/1 var(--disp); letter-spacing: .04em; color: var(--fg); } .brand b { color: var(--accent); }
+nav.site { display: flex; flex-wrap: wrap; gap: 16px; } nav.site a { color: var(--muted); } nav.site a:hover, nav.site a[aria-current] { color: var(--fg); }
+main { max-width: 1180px; margin: 0 auto; padding: 22px 16px 40px; }
+h1 { font: 700 clamp(28px, 3.6vw, 38px)/1.1 var(--disp); letter-spacing: .02em; margin: 6px 0 10px; text-wrap: balance; }
+h2 { font: 700 26px/1.15 var(--disp); letter-spacing: .02em; margin: 0 0 6px; }
+h3 { font: 700 20px/1.2 var(--disp); letter-spacing: .02em; margin: 28px 0 6px; }
+.lead { max-width: 76ch; margin: 0 0 8px; }
+.muted, small { color: var(--muted); }
+code { font: 13px ui-monospace, "SFMono-Regular", Menlo, monospace; background: var(--panel); padding: 1px 4px; border-radius: 3px; overflow-wrap: anywhere; }
+footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 30px; color: var(--muted); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(12em, 1fr)); border-top: 2px solid var(--accent); margin: 16px 0 22px; }
+.figs div { padding: 8px 14px 0 0; }
+.figs b { display: block; font: 700 clamp(24px, 2.8vw, 32px)/1.1 var(--disp); white-space: nowrap; }
+.figs span { font-size: 13px; color: var(--muted); }
+.tabs { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.tabs a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--fg); font-weight: 600; }
+.tabs a:hover { text-decoration: none; border-color: var(--muted); }
+.tabs a[aria-current] { border-color: var(--accent); color: var(--accent); }
+.view { display: none; } .view.on { display: block; }
+.ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
+.ctl > span { font-size: 13px; color: var(--muted); min-width: 5.5em; }
+.chip { font: inherit; font-size: 14px; min-height: 38px; padding: 0 12px; border-radius: 4px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.chip:hover { border-color: var(--muted); }
+.chip[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+select { font: inherit; font-size: 16px; min-height: 42px; padding: 0 10px; border-radius: 4px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); max-width: 100%; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; text-align: right; vertical-align: bottom; padding: 8px 6px; border-bottom: 2px solid var(--line); }
+th.l, td.l { text-align: left; } th.s { cursor: pointer; } th.s:hover { color: var(--fg); }
+td { padding: 6px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.l { white-space: normal; }
+td.w b { font-weight: 600; } td.w small { display: block; font-size: 12.5px; line-height: 1.3; }
+tr.gh td { background: var(--panel); font: 700 15px var(--disp); letter-spacing: .03em; text-align: left; padding: 7px 6px; color: var(--fg); }
+td.c b { font-size: 16px; } td.c small { display: block; font-size: 11.5px; line-height: 1.1; color: inherit; opacity: .75; }
+.tag { display: inline-block; font-size: 11.5px; line-height: 1.5; padding: 0 6px; border-radius: 3px; margin-left: 6px; vertical-align: 1px; font-weight: 600; }
+.tag.n { background: #1f3a2c; color: #8fdcb4; } .tag.x { background: #3f2b12; color: #f0c46a; }
+.h1 { background: #d9482b; color: #fff; } .h2 { background: #b0512b; color: #fff; } .h3 { background: #82452a; color: #fbe9de; }
+.h4 { background: #5b3826; } .h5 { background: #3c2d22; } .h6 { background: var(--panel-2); } .h7 { color: var(--muted); }
+.no { color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); margin: 8px 0 12px; }
+.legend i { display: inline-block; width: 22px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; border: 1px solid var(--line); }
+#tg td.c small { display: none; } #tg td.c { padding: 6px 5px; } #tg th { padding: 8px 4px; }
+#tg tbody tr:not(.gh) td:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); }
+.sm { display: none; }
+.inf { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 28px; align-items: start; }
+.zone { position: sticky; top: 76px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 14px; }
+.zone svg { width: 100%; height: auto; max-height: 340px; display: block; }
+.zone ul { list-style: none; padding: 0; margin: 10px 0 0; font-size: 13.5px; }
+.zone li { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.zone li i { flex: none; width: 12px; height: 12px; border-radius: 2px; transform: translateY(1px); }
+.zone li b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.pass { display: grid; grid-template-columns: repeat(auto-fit, minmax(10em, 1fr)); border-top: 2px solid var(--line); margin: 12px 0 4px; }
+.pass > div { padding: 10px 12px 8px 0; }
+.pass b { display: block; font: 700 24px/1.1 var(--disp); white-space: nowrap; }
+.pass span { font-size: 12.5px; color: var(--muted); }
+.bar { height: 8px; border-radius: 4px; background: var(--panel-2); overflow: hidden; margin: 5px 0 2px; max-width: 360px; }
+.bar i { display: block; height: 100%; background: #d9482b; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30em), 1fr)); gap: 8px 44px; }
+.cols ol { padding-left: 1.2em; margin: 6px 0; } .cols li { margin: 0 0 10px; } .cols p { max-width: 72ch; }
+.eq { background: var(--panel); border-left: 3px solid var(--accent); border-radius: 4px; padding: 10px 14px; margin: 10px 0; font-weight: 600; }
+@media (max-width: 900px) { .inf { grid-template-columns: 1fr; } .zone { position: static; display: grid; grid-template-columns: 110px 1fr; gap: 14px; align-items: center; } .zone svg { max-height: 200px; } }
+@media (max-width: 600px) { table { font-size: 13px; } th, td { padding: 6px 3px; } td.c b { font-size: 15px; } td.c small { display: none; } td.w small { font-size: 12px; } .lg { display: none; } .sm { display: inline; } .ctl > span { min-width: 100%; } header { padding: 12px 16px; } }
+</style>
+</head>
+<body>
+<header><a class="brand" href="/">BF2 <b>Round</b> Replay</a><nav class="site"><a href="/">Replay</a><a href="/rounds/">Rounds</a><a href="/players/">Players</a><a href="/maps/">Maps</a><a href="/records/">Records</a><a href="/damage/" aria-current="page">Damage</a></nav></header>
+<main>
+<h1>How many hits it takes in Battlefield 2 v1.5</h1>
+<p class="lead">The well-known <a href="https://www.realtimerendering.com/erich/battlefield2/grid.html" rel="noopener">Giant Grid O' Death</a> by Eric Haines (patch 1.03) used the right formula, but later patches weakened the AA missiles and the rifle grenades and lowered the aircraft's hit points. These tables do the same sums from the files of version 1.5, in whole shots, with distance falloff and the point where a vehicle catches fire.</p>
+<div class="figs">
+<div><b>500 → 300</b><span>AA missile direct hit</span></div>
+<div><b>−10…30%</b><span>helicopter and jet hit points</span></div>
+<div><b>125 → 10</b><span>rifle grenade direct hit damage</span></div>
+<div><b>×1</b><span>thighs count as body, not limbs</span></div>
+</div>
+<nav class="tabs" aria-label="Tables"><a href="#infantry">Infantry</a><a href="#vehicles">Against vehicles</a><a href="#grid">Full grid</a><a href="#changes">What changed, how it's computed</a></nav>
+
+<section class="view" id="v-infantry">
+<h2>Infantry against infantry: shots to kill</h2>
+<p class="lead">A soldier has 100 HP. Each cell is how many hits it takes in that zone. Rifles and machine guns in BF2 lose no damage over distance; pistols and shotguns do.</p>
+<div class="inf">
+<div>
+<div class="ctl" id="kits"><span>Kit</span></div>
+<div class="ctl" id="dist"><span>Distance</span></div>
+<div class="legend" id="lg1"></div>
+<div class="scroll"><table id="ti"></table></div>
+<h3>Blasts against infantry</h3>
+<p class="lead">Damage at the centre, the radius, and how far one blast still kills. A blast hits in full within 20% of its radius, then weakens evenly to nothing at the edge; cover is not taken into account.</p>
+<div class="scroll"><table id="te"></table></div>
+</div>
+<aside class="zone" aria-label="Hit zones">
+<svg viewBox="0 0 120 260" role="img" aria-label="A soldier with the hit zones coloured"><g id="fig"></g></svg>
+<ul>
+<li><i style="background:var(--head)"></i>Head<b>×3</b></li>
+<li><i style="background:var(--body)"></i>Body and thighs<b>×1</b></li>
+<li><i style="background:var(--vest)"></i>Body armour: Assault, Support, AT<b>×0.66</b></li>
+<li><i style="background:var(--limb)"></i>Shoulders, forearms, shins<b>×0.7</b></li>
+</ul>
+<p class="muted" style="font-size:12.5px;margin:8px 0 0">For ordinary bullets. Buckshot: body armour ×0.52. The .50 calibre: head ×1.5, limbs ×0.325, body and body armour ×0.5.</p>
+</aside>
+</div>
+</section>
+
+<section class="view" id="v-vehicles">
+<h2>Against vehicles: hits to set it on fire</h2>
+<p class="lead">A vehicle catches fire when its HP comes down to a threshold (a tank: 101 of 1000) and then dies on its own unless repaired. A direct hit does both the round's own damage and its full blast: the round bursts about 0.1 m off the armour, inside 20% of the radius.</p>
+<div class="ctl"><span>Target</span><select id="vsel" aria-label="Target"></select></div>
+<div class="ctl" id="vmode"><span>Count</span></div>
+<div class="pass" id="vpass"></div>
+<div class="legend" id="lg2"></div>
+<div class="scroll"><table id="tv"></table></div>
+</section>
+
+<section class="view" id="v-grid">
+<h2>Full grid: weapon × target</h2>
+<p class="lead">What the old table showed, in whole hits and with the 1.5 data. One vehicle stands for each class here; the others are under "Against vehicles".</p>
+<div class="ctl" id="gmode"><span>Count</span></div>
+<div class="legend" id="lg3"></div>
+<div class="scroll"><table id="tg"></table></div>
+</section>
+
+<section class="view" id="v-changes">
+<h2>What's wrong with the old table</h2>
+<p class="lead">For its time Eric Haines' figures are mostly right: twenty of his cells, recomputed from the files of the 1.0 base game, match. Two things go wrong: the data is from 1.03, and the way it is shown.</p>
+<div class="cols">
+<div>
+<h3>Changed after 1.03 (1.5 files)</h3>
+<ol>
+<li><b>AA missiles</b> (Stinger and Igla emplacements, the missiles of the M6, Tunguska and Type 95 AA): direct hit 500 → 300, blast 100 → 75. The jets' Sidewinder and Archer stay at 500. Two AA missiles set a jet on fire (three for the F-15E and Su-34), three bring it down to zero; the old table says two.</li>
+<li><b>Aircraft hit points</b>: attack helicopters 1000 → 875, Mi-24 Hind 1300 → 900, transport helicopters 1500 → 1350, jets 1000 → 750–900 (Su-30MKK 750; F-35B, F/A-18, MiG-29, J-10 825; F-15E, Su-34 900). Every aircraft column of the old table is 10–30% too high.</li>
+<li><b>Rifle grenades</b> (M203, GP-25, GP-30, SA80 and F2000 launchers): the round's damage line was removed, so the engine takes its default of 10 hp (it was 125); radius 5 → 4.5 m, a 0.3 s arming delay (about 15 m of flight: closer, the grenade does not go off). The old "Contact 0.8" row is wrong for 1.5: a direct hit without the blast takes 10 to kill.</li>
+<li><b>L85A1</b> (medic unlock): 32 → 34, now a one-shot headshot; the G36E stays at 32 (two).</li>
+<li><b>UH-60 miniguns</b>: 75 → 60, blast radius 3 → 1.5 m.</li>
+<li><b>SCAR-L</b> is listed with the F2000 (34): in 1.5 it does 27, and 34 is the SCAR-H. <b>MP7</b>: 24 in the table, 19 in 1.5.</li>
+<li>Not there at all: the Euro Force and Armored Fury weapons and vehicles (FAMAS, SA80A2, HK53A3, HK21, P90, Benelli M4, L96A1, A-10, Su-39, Q-5, Little Bird, EC635, WZ-11) and part of Special Forces (G36K, SCAR-H).</li>
+</ol>
+</div>
+<div>
+<h3>Where it misleads</h3>
+<ol>
+<li><b>Fractional hits</b>: 1.1 or 3.3 mean 2 and 4 shots. A player needs the whole number.</li>
+<li><b>The .50 calibre</b> (M95, heavy machine guns, light helicopter guns): the table has the M95 and the heavy MG killing with one body hit. But an empty ".50 × body" cell does not mean ×1: the game then takes the ".50 × Default" modifier, 0.5. So the M95 does 95 hp to the body and body armour (two shots), the heavy MG 50 (two). The same goes for the thin metal of light vehicles: a heavy MG sets a FAAV on fire in 14 hits, not 7.</li>
+<li><b>"Arms &amp; legs"</b>: in the soldier's skeleton the thighs carry the body material (×1); only the shoulders, forearms and shins are ×0.7.</li>
+<li><b>Vehicles counted to 0 HP</b>: below about 10% they catch fire and die by themselves. An SRAW into a tank's rear: 2.2 in the table (so 3), but 2 set it on fire.</li>
+<li><b>The angle of the hit</b>: the table says glancing hits do less (the cosine of the angle). In the engine that modifier is off (<code>damage-angle-mod-choke</code> = 0): the angle does not change the damage.</li>
+<li><b>Impact and blast in separate rows</b>: a hit does both. The radius is given, but not how far the blast still kills (grenade ≈3.9 m, C4 ≈4.2 m, claymore ≈9 m).</li>
+<li><b>The modders' note</b>: <code>armor.explosionMaterial</code> is the material of the vehicle's own death blast, not its protection. The table's numbers really come from <code>armor.defaultMaterial</code> (Blast_sensitivity_*), so they are right.</li>
+<li><b>BMP-3</b>: its "Armor_5_tank_front" mesh is mapped to the side material and "Armor_4_tank_sides" to the front one, so its front is weaker than its sides. Still so in 1.5.</li>
+<li>The "Deaths per second" table multiplies the damage by the fire rate in the files (600 rounds a minute for sniper rifles) and ignores spread; the author himself says not to trust it.</li>
+</ol>
+</div>
+</div>
+<h3>How it's computed</h3>
+<div class="eq">damage = bullet damage × modifier(bullet material, zone material)<br>blast = explosionDamage × modifier(blast material, target's armor.defaultMaterial) × (1 within 20% of the radius, then evenly down to 0)</div>
+<div class="cols">
+<div>
+<p>A soldier has 100 HP, so shots = ⌈100 / damage⌉. The modifier comes from the cell "attack material × target material"; when that cell is empty, from "attack material × Default (0)", and when that is empty too it is 1. For a .50 bullet that is 0.5; for the knife and the defibrillator against vehicles, 0. A vehicle catches fire when its HP is at or below <code>armor.criticalDamage</code> (tanks, APCs, helicopters, jets: 101; light jeeps, boats, ATVs: 76; UH-60: 151) and then loses <code>hpLostWhileCriticalDamage</code> a second. Destroyed means HP down to zero. A round whose damage is not set does 10. Pistols and shotguns lose damage evenly between <code>distToStartLoseDamage</code> and <code>distToMinDamage</code>, down to <code>minDamage</code>.</p>
+<p>The angle of the hit does not change the damage (it is off in the engine). Not taken into account: weapon spread and cover from blasts. For infantry, rounds with a blast are shown as a range: the smaller number if the blast lands in full, the larger from the direct hit alone.</p>
+</div>
+<div>
+<p><b>Sources.</b> Weapons, vehicles and soldiers: <code>Objects_server.zip</code> and <code>Booster_server.zip</code> of the 1.50 patch (Battlefield 2 and Special Forces); for comparison, the same files of the 1.0 base game. Modifiers: <code>materialManagerSettings.con</code> from a live 1.5 server's <code>Common_server.zip</code> (5054 cells; the 1.50 patch does not carry that archive). It differs from the 1.0 base game only in a new material 113 (the A-10, Su-39 and Q-5 cannons, a copy of the 20 mm shell), the rifle grenade's direct hit on infantry (0 → 1) and repairing helicopters. The engine's rules (empty cells, the default damage, blasts, the angle, the fire threshold) come from <a href="https://github.com/B2BF/OpenBF2" rel="noopener">OpenBF2</a>, the reconstructed source of BF2.</p>
+</div>
+</div>
+</section>
+</main>
+<footer>Figures from Battlefield 2's own files, read by this site. This website is not endorsed by or affiliated with EA or its licensors. · <a href="/credits/">Credits &amp; licences</a> · <a href="/">BF2 Round Replay</a></footer>
+
+<script id="data" type="application/json">{"weapons":[{"cat":"inf","g":"Medic","name":"M16A2","who":"US Medic, SEAL Medic","tpl":["usrif_m16a2"],"note":"","dmg":30,"mat":38,"chg":""},{"cat":"inf","g":"Medic","name":"AK-47","who":"CHI Medic, MEC SF Medic","tpl":["rurif_ak47"],"note":"","dmg":38,"mat":38,"chg":""},{"cat":"inf","g":"Medic","name":"AK-101","who":"MEC Medic, Spetsnaz/Insurgent Medic","tpl":["rurif_ak101"],"note":"","dmg":37,"mat":38,"chg":""},{"cat":"inf","g":"Medic","name":"FAMAS","who":"EU Medic","tpl":["eurif_famas"],"note":"Euro Force","dmg":30,"mat":38,"chg":"","new":1},{"cat":"inf","g":"Medic","name":"L85A1","who":"medic unlock 1","tpl":["usrif_sa80"],"note":"","dmg":34,"mat":38,"chg":"32 in the old table (with the G36E); 34 in 1.5"},{"cat":"inf","g":"Medic","name":"G36E","who":"medic unlock 2, SAS Medic","tpl":["sasrif_g36e"],"note":"","dmg":32,"mat":38,"chg":""},{"cat":"inf","g":"Assault","name":"M16A2 + M203","who":"US Assault","tpl":["usrif_m203"],"note":"","dmg":30,"mat":38,"chg":""},{"cat":"inf","g":"Assault","name":"AK-47 + GP-25","who":"CHI Assault","tpl":["rurif_gp25"],"note":"","dmg":38,"mat":38,"chg":""},{"cat":"inf","g":"Assault","name":"AK-101 + GP-30","who":"MEC Assault, Spetsnaz/Insurgent Assault","tpl":["rurif_gp30"],"note":"","dmg":37,"mat":38,"chg":""},{"cat":"inf","g":"Assault","name":"SA80A2 (L85A2)","who":"EU Assault","tpl":["gbrif_sa80a2_l85"],"note":"Euro Force","dmg":34,"mat":38,"chg":"","new":1},{"cat":"inf","g":"Assault","name":"G3A3","who":"assault unlock 1","tpl":["usrif_g3a3"],"note":"","dmg":40,"mat":38,"chg":""},{"cat":"inf","g":"Assault","name":"F2000","who":"assault unlock 2, SAS Assault","tpl":["sasrif_fn2000"],"note":"","dmg":34,"mat":38,"chg":""},{"cat":"inf","g":"Assault","name":"SCAR-H","who":"SEAL Assault","tpl":["usrif_fnscarh"],"note":"Special Forces","dmg":34,"mat":38,"chg":"","new":1},{"cat":"inf","g":"Spec Ops","name":"M4","who":"US Spec Ops","tpl":["usrif_m4"],"note":"","dmg":25,"mat":38,"chg":""},{"cat":"inf","g":"Spec Ops","name":"QBZ-95 (Type 95)","who":"CHI Spec Ops","tpl":["chrif_type95"],"note":"","dmg":25,"mat":38,"chg":""},{"cat":"inf","g":"Spec Ops","name":"AKS-74U","who":"MEC Spec Ops","tpl":["rurrif_ak74u"],"note":"","dmg":29,"mat":38,"chg":""},{"cat":"inf","g":"Spec Ops","name":"HK53A3","who":"EU Spec Ops","tpl":["eurif_hk53a3"],"note":"Euro Force","dmg":19,"mat":38,"chg":"","new":1},{"cat":"inf","g":"Spec Ops","name":"G36C","who":"spec ops unlock 1","tpl":["usrif_g36c"],"note":"","dmg":25,"mat":38,"chg":""},{"cat":"inf","g":"Spec Ops","name":"SCAR-L","who":"spec ops unlock 2, SEAL Spec Ops","tpl":["usrif_fnscarl"],"note":"","dmg":27,"mat":38,"chg":"34 in the old table (with the F2000)"},{"cat":"inf","g":"Spec Ops","name":"G36K","who":"SAS Spec Ops","tpl":["sasrif_g36k"],"note":"Special Forces","dmg":28,"mat":38,"chg":"","new":1},{"cat":"inf","g":"Support","name":"M249 SAW","who":"US Support, SEAL Support","tpl":["uslmg_m249saw"],"note":"","dmg":25,"mat":38,"chg":""},{"cat":"inf","g":"Support","name":"QJY-88 (Type 95 LMG)","who":"CHI Support","tpl":["chlmg_type95"],"note":"","dmg":25,"mat":38,"chg":""},{"cat":"inf","g":"Support","name":"RPK-74","who":"MEC Support","tpl":["rulmg_rpk74"],"note":"","dmg":35,"mat":38,"chg":""},{"cat":"inf","g":"Support","name":"HK21","who":"EU Support","tpl":["eurif_hk21"],"note":"Euro Force","dmg":33,"mat":38,"chg":"","new":1},{"cat":"inf","g":"Support","name":"PKM","who":"support unlock 1","tpl":["rulmg_pkm"],"note":"","dmg":45,"mat":38,"chg":""},{"cat":"inf","g":"Support","name":"MG36","who":"support unlock 2, SAS Support","tpl":["sasrif_mg36"],"note":"","dmg":30,"mat":38,"chg":""},{"cat":"inf","g":"Sniper","name":"M24","who":"US Sniper, SAS/SEAL Sniper","tpl":["usrif_m24"],"note":"","dmg":95,"mat":38,"chg":""},{"cat":"inf","g":"Sniper","name":"Type 88","who":"CHI Sniper","tpl":["chsni_type88"],"note":"","dmg":45,"mat":38,"chg":""},{"cat":"inf","g":"Sniper","name":"SVD (Dragunov)","who":"MEC Sniper","tpl":["rurif_dragunov"],"note":"","dmg":45,"mat":38,"chg":""},{"cat":"inf","g":"Sniper","name":"L96A1","who":"EU Sniper, sniper unlock 1","tpl":["gbrif_l96a1"],"note":"","dmg":95,"mat":38,"chg":"","new":1},{"cat":"inf","g":"Sniper","name":"M95 (.50)","who":"sniper unlock 2","tpl":["ussni_m95_barret"],"note":"","dmg":190,"mat":39,"chg":""},{"cat":"inf","g":"Anti-tank","name":"MP5","who":"US AT, SAS/SEAL AT","tpl":["usrif_mp5_a3"],"note":"","dmg":19,"mat":38,"chg":""},{"cat":"inf","g":"Anti-tank","name":"Type 85","who":"CHI AT","tpl":["chrif_type85"],"note":"","dmg":19,"mat":38,"chg":""},{"cat":"inf","g":"Anti-tank","name":"PP-19 Bizon","who":"MEC AT","tpl":["rurif_bizon"],"note":"","dmg":19,"mat":38,"chg":""},{"cat":"inf","g":"Anti-tank","name":"P90","who":"EU AT, AT unlock 1","tpl":["eurif_fnp90"],"note":"","dmg":19,"mat":38,"chg":"","new":1},{"cat":"inf","g":"Anti-tank","name":"DAO-12 (Protecta)","who":"AT unlock 2","tpl":["chsht_protecta"],"note":"shotgun","dmg":12,"mind":8,"d0":40,"d1":100,"mat":41,"batch":8,"chg":""},{"cat":"inf","g":"Engineer","name":"Remington 11-87","who":"US Engineer, SEAL Engineer","tpl":["usrif_remington11-87"],"note":"shotgun","dmg":30,"mind":8,"d0":30,"d1":100,"mat":41,"batch":8,"chg":""},{"cat":"inf","g":"Engineer","name":"Norinco 982","who":"CHI Engineer","tpl":["chsht_norinco982"],"note":"shotgun","dmg":30,"mind":8,"d0":30,"d1":100,"mat":41,"batch":8,"chg":""},{"cat":"inf","g":"Engineer","name":"Saiga 12","who":"MEC Engineer","tpl":["rusht_saiga12"],"note":"shotgun","dmg":12,"mind":8,"d0":40,"d1":100,"mat":41,"batch":8,"chg":""},{"cat":"inf","g":"Engineer","name":"Benelli M4","who":"EU Engineer","tpl":["gbrif_benelli_m4"],"note":"shotgun, Euro Force","dmg":24,"mind":8,"d0":30,"d1":100,"mat":41,"batch":8,"chg":"","new":1},{"cat":"inf","g":"Engineer","name":"Jackhammer","who":"engineer unlock 1","tpl":["ussht_jackhammer"],"note":"shotgun","dmg":15,"mind":8,"d0":40,"d1":100,"mat":41,"batch":8,"chg":""},{"cat":"inf","g":"Engineer","name":"MP7","who":"engineer unlock 2, SAS Engineer","tpl":["sasrif_mp7"],"note":"","dmg":19,"mat":38,"chg":"24 in the old table"},{"cat":"inf","g":"Pistols, knife","name":"M9 / QSZ-92 / Baghira","who":"all kits (silenced the same)","tpl":["uspis_92fs","chpis_qsz92","rupis_baghira","uspis_92fs_silencer","chpis_qsz92_silencer","rupis_baghira_silencer"],"note":"","dmg":20,"mind":8,"d0":100,"d1":200,"mat":38,"chg":""},{"cat":"inf","g":"Pistols, knife","name":"Knife","who":"all kits","tpl":["kni_knife"],"note":"","dmg":30,"mat":48,"chg":""},{"cat":"inf","g":"Pistols, knife","name":"Defibrillator","who":"medic (on an enemy)","tpl":["defibrillator"],"note":"","dmg":1000,"mat":89,"chg":""},{"cat":"expl","g":"Grenades and explosives","name":"M67 hand grenade","who":"most kits","tpl":["ushgr_m67"],"note":"","ex":140,"er":9,"em":69,"chg":""},{"cat":"expl","g":"Grenades and explosives","name":"Rifle grenade","who":"M203, GP-25, GP-30, SA80 GL, F2000 GL","tpl":["usrgl_m203","rurgl_gp25","rurgl_gp30","gbgr_sa80a2_l85","sasgr_fn2000"],"note":"","ex":150,"er":4.5,"em":69,"dmg":10,"mat":-1,"chg":"impact damage 125 → 10 (the line was removed: the engine's default is 10); radius 5 → 4.5 m; 0.3 s arming delay"},{"cat":"expl","g":"Grenades and explosives","name":"SRAW / Eryx / RPG-7","who":"anti-tank (RPG: SF insurgents)","tpl":["usatp_predator","chat_eryx","insgr_rpg"],"note":"","dmg":500,"mat":52,"ex":125,"er":2,"em":70,"chg":""},{"cat":"expl","g":"Grenades and explosives","name":"C4","who":"spec ops","tpl":["c4_explosives"],"note":"","ex":1000,"er":7,"em":80,"chg":"radius not set → 7 m"},{"cat":"expl","g":"Grenades and explosives","name":"Claymore","who":"sniper","tpl":["usmin_claymore"],"note":"","ex":200,"er":15,"em":50,"chg":""},{"cat":"expl","g":"Grenades and explosives","name":"AT mine","who":"engineer","tpl":["at_mine"],"note":"","ex":2500,"er":7,"em":49,"chg":""},{"cat":"veh","g":"Tanks and APCs","name":"Tank / BMP-3 main gun","who":"M1A2, T-90, Type 98, BMP-3","tpl":["ustnk_m1a2_barrel","rutnk_t90_barrel","tnk_type98_barrel","xpak_bmp3_maingun","xpak_m1a2_barrel"],"note":"","dmg":500,"mat":43,"ex":125,"er":5,"em":70,"chg":""},{"cat":"veh","g":"Tanks and APCs","name":"LAV-25 cannon","who":"LAV-25","tpl":["usapc_lav25_barrel"],"note":"","dmg":40,"mat":42,"ex":40,"er":3.5,"em":42,"chg":""},{"cat":"veh","g":"Tanks and APCs","name":"BTR-90 cannon","who":"BTR-90","tpl":["apc_btr90__barrel"],"note":"","dmg":25,"mat":42,"ex":40,"er":3,"em":42,"chg":""},{"cat":"veh","g":"Tanks and APCs","name":"WZ551 cannon","who":"WZ551","tpl":["apc_wz551_barrel"],"note":"","dmg":50,"mat":42,"ex":40,"er":4,"em":42,"chg":""},{"cat":"veh","g":"Tanks and APCs","name":"APC ATGM / Hummer TOW","who":"LAV-25 TOW, BTR-90 and WZ551 HJ-8, Hummer TOW","tpl":["usapc_lav25_towlauncher","apc_btr90_hj8launcher","apc_wz551_hj8launcher","veh_tow_launcher"],"note":"","dmg":500,"mat":52,"ex":125,"er":2,"em":70,"chg":""},{"cat":"veh","g":"Tanks and APCs","name":"Tank coaxial MG","who":"M1A2, T-90, Type 98","tpl":["coaxial_browning","coaxial_mg_china","coaxial_mg_mec"],"note":"","dmg":50,"mat":38,"chg":""},{"cat":"veh","g":"Tanks and APCs","name":"APC firing ports","who":"passengers' rifles","tpl":["firingport_m16","firingport_ak"],"note":"","dmg":25,"mat":38,"chg":""},{"cat":"veh","g":"Emplacements","name":"Heavy MG (.50)","who":"M2HB, Kord, Type 85: jeeps, tank cupolas, emplacements","tpl":["hmg_m2hb","chhmg_kord","chhmg_type85"],"note":"","dmg":100,"mat":39,"chg":""},{"cat":"veh","g":"Emplacements","name":"Jeep / boat MG (M249, Type 95)","who":"FAAV, RIB, emplacements","tpl":["uslmg_m249saw_stationary","chlmg_type95_stationary"],"note":"","dmg":25,"mat":38,"chg":""},{"cat":"veh","g":"Emplacements","name":"MEC jeep MG (RPK)","who":"MEC Paratrooper, emplacements","tpl":["rulmg_rpk74_stationary"],"note":"","dmg":35,"mat":38,"chg":""},{"cat":"veh","g":"Emplacements","name":"TOW / HJ-8 emplacement","who":"emplacements","tpl":["ats_tow_launcher","ats_hj8_launcher"],"note":"","dmg":1030,"mat":52,"ex":125,"er":2,"em":70,"chg":""},{"cat":"veh","g":"Emplacements","name":"Stinger / Igla emplacement","who":"emplacements","tpl":["usaas_stinger_launcher","igla_djigit_launcher"],"note":"","dmg":300,"mat":53,"ex":75,"er":4,"em":53,"chg":"damage 500 → 300; blast 100 → 75"},{"cat":"veh","g":"Emplacements","name":"Artillery","who":"LW155, D-30","tpl":["usart_lw155_barrel","ars_d30_barrel"],"note":"","dmg":3000,"mat":44,"ex":900,"er":15,"em":44,"chg":""},{"cat":"veh","g":"Mobile AA","name":"Tunguska / Type 95 AA cannon","who":"Tunguska, Type 95 AA","tpl":["aav_tunguska_gun","aav_type95guns"],"note":"","dmg":7,"mat":57,"ex":20,"er":3,"em":109,"chg":""},{"cat":"veh","g":"Mobile AA","name":"M6 Linebacker cannon","who":"M6","tpl":["usaav_m6_barrel"],"note":"","dmg":15,"mat":88,"ex":50,"er":3,"em":109,"chg":""},{"cat":"veh","g":"Mobile AA","name":"AA vehicle missile (Stinger, SA-19, QW-2)","who":"M6, Tunguska, Type 95 AA","tpl":["usaav_m6_stinger_launcher","aav_tunguska_sa19launcher","aav_type95_qw2launcher"],"note":"","dmg":300,"mat":53,"ex":75,"er":4,"em":53,"chg":"damage 500 → 300; blast 100 → 75"},{"cat":"veh","g":"Mobile AA","name":"Phalanx (carrier)","who":"aircraft carrier","tpl":["aas_phalanx"],"note":"","dmg":7,"mat":88,"ex":20,"er":3,"em":109,"chg":""},{"cat":"veh","g":"Helicopters","name":"AH-1Z / Z-10 cannon","who":"gunner","tpl":["ahe_ah1z_gun","ahe_z10_gun"],"note":"","dmg":20,"mat":87,"ex":75,"er":3,"em":87,"chg":""},{"cat":"veh","g":"Helicopters","name":"Mi-28 Havoc cannon","who":"gunner","tpl":["ahe_havoc_gun"],"note":"","dmg":100,"mat":87,"ex":200,"er":5,"em":87,"chg":""},{"cat":"veh","g":"Helicopters","name":"Apache cannon","who":"gunner (SF)","tpl":["xpak_apache_gunshot"],"note":"","dmg":25,"mat":42,"ex":40,"er":3.5,"em":42,"chg":""},{"cat":"veh","g":"Helicopters","name":"Mi-24 Hind gun","who":"gunner (SF)","tpl":["xpak_hind_genericfirearm_mg"],"note":"","dmg":20,"mat":87,"ex":30,"er":3,"em":87,"chg":""},{"cat":"veh","g":"Helicopters","name":"UH-60 miniguns","who":"door gunners","tpl":["hmg_m134_gun"],"note":"","dmg":60,"mat":40,"ex":200,"er":1.5,"em":40,"chg":"damage 75 → 60; radius 3 → 1.5 m"},{"cat":"veh","g":"Helicopters","name":"Light helicopter guns","who":"Little Bird, EC635, WZ-11","tpl":["she_littlebird_miniguns","she_ec635_cannons","che_wz11_canons"],"note":"","dmg":100,"mat":39,"ex":75,"er":3,"em":40,"chg":"","new":1},{"cat":"veh","g":"Helicopters","name":"Hydra / S-8 rockets","who":"AH-1Z, Mi-28, Z-10 (pilot)","tpl":["ahe_ah1z_hydralauncher","ahe_havoc_s8launcher","ahe_z10_s8launcher"],"note":"","dmg":333,"mat":55,"ex":200,"er":3,"em":55,"chg":""},{"cat":"veh","g":"Helicopters","name":"Apache / Hind rockets","who":"Apache, Hind (SF)","tpl":["xpak_apache_s8launcher_genericfirearm","xpak_hind_genericfirearm_hydra"],"note":"","dmg":350,"mat":55,"ex":100,"er":6,"em":70,"chg":""},{"cat":"veh","g":"Helicopters","name":"TV-guided missile","who":"Hellfire, Ataka, HJ-8 (gunner)","tpl":["ahe_ah1z_cogunner_hellfirelaunchertv","ahe_havoc_atakalauncher_tv","ahe_z10_hj8launcher_tv","xpak_apache_hellfire_tv","xpak_hind_missiles_tv"],"note":"","dmg":3000,"mat":56,"ex":300,"er":5,"em":56,"chg":""},{"cat":"veh","g":"Jets","name":"Fighter cannon","who":"F-35B, F-18, F-15, MiG-29, Su-30, Su-34, J-10","tpl":["air_f35b_autocannon","f18_autocannon","usair_f15_autocannon","ruair_mig29_30mmcannon","air_su30mkk_30mmcannon","ruair_su34_30mmcannon","air_j10_cannon"],"note":"","dmg":100,"mat":87,"ex":100,"er":4,"em":87,"chg":""},{"cat":"veh","g":"Jets","name":"Air-to-air missile","who":"Sidewinder, Archer (pilot), Sea Sparrow","tpl":["f18_sidewinderlauncher","air_f35b_sidewinderlauncher","usair_f15_sidewinderlauncher","ruair_archerlauncher","air_su30mkk_archerlauncher","ruair_su34_archerlauncher","air_j10_archerlauncher","aas_seasparrow"],"note":"","dmg":500,"mat":53,"ex":100,"er":4,"em":53,"chg":""},{"cat":"veh","g":"Jets","name":"Bombs","who":"fighters, bombers, A-10, Su-39, Q-5","tpl":["air_f35b_bomblauncher","usair_f18_bomblauncher","ruair_mig29_bomblauncher_1","air_j10_bomblauncher","usair_f15_250kgbomblauncher","ruair_su34_250kgbomblauncher","air_su34mkk_bomblauncher","air_a10_us_bomblauncher","air_su39_bomblauncher","xpak2_fantan_bomblauncher"],"note":"","ex":350,"er":17,"em":56,"er2":20,"chg":""},{"cat":"veh","g":"Jets","name":"Guided missile (Maverick / Kedge)","who":"F-15E, Su-34 / Su-30MKK (back seat)","tpl":["usair_f15_mavericklauncherlaser","usair_f15_mavericklaunchertv","ruair_su34_kedgelauncherlaser","ruair_su34_kedgelaunchertv","air_su30mkk_kedgelauncher_laser","air_su30mkk_kedgelauncher_wire"],"note":"","ex":750,"er":7,"em":56,"er2":20,"chg":""},{"cat":"veh","g":"Jets","name":"A-10 cannon","who":"A-10 (Armored Fury)","tpl":["air_a10_avenger_firearm"],"note":"","dmg":60,"mat":113,"ex":100,"er":3,"em":113,"chg":"","new":1},{"cat":"veh","g":"Jets","name":"Su-39 / Q-5 cannon","who":"Su-39, Fantan (Armored Fury)","tpl":["air_su39_canon","fantan_autocannon"],"note":"","dmg":120,"mat":113,"ex":200,"er":3,"em":113,"chg":"","new":1}],"vehicles":[{"id":"ustnk_m1a2","g":"Tanks","name":"M1A2","hp":1000,"crit":101,"burn":18,"dm":72,"zones":[{"m":86,"l":"tracks"},{"m":28,"l":"rear and top"},{"m":29,"l":"side"},{"m":30,"l":"front"}],"oldhp":1000},{"id":"rutnk_t90","g":"Tanks","name":"T-90","hp":1000,"crit":101,"burn":18,"dm":72,"zones":[{"m":86,"l":"tracks"},{"m":28,"l":"rear and top"},{"m":29,"l":"side"},{"m":30,"l":"front"}],"oldhp":1000},{"id":"tnk_type98","g":"Tanks","name":"Type 98","hp":1000,"crit":101,"burn":18,"dm":72,"zones":[{"m":86,"l":"tracks"},{"m":28,"l":"rear and top"},{"m":29,"l":"side"},{"m":30,"l":"front"}],"oldhp":1000},{"id":"xpak_m1a2","g":"Tanks","name":"M1A2 (SF)","hp":1000,"crit":101,"burn":18,"dm":72,"zones":[{"m":86,"l":"tracks"},{"m":28,"l":"rear and top"},{"m":29,"l":"side"},{"m":30,"l":"front"}],"oldhp":null},{"id":"xpak_bmp3","g":"BMP-3","name":"BMP-3","hp":850,"crit":101,"burn":18,"dm":72,"zones":[{"m":86,"l":"tracks"},{"m":28,"l":"rear and top"},{"m":30,"l":"side*"},{"m":29,"l":"front*"},{"m":22,"l":"wheels"}],"oldhp":850},{"id":"usapc_lav25","g":"APCs","name":"LAV-25","hp":1000,"crit":101,"burn":18,"dm":72,"zones":[{"m":27,"l":"armour"},{"m":102,"l":"wheels, gear"}],"oldhp":1000},{"id":"apc_btr90","g":"APCs","name":"BTR-90","hp":1000,"crit":101,"burn":18,"dm":72,"zones":[{"m":27,"l":"armour"},{"m":22,"l":"wheels"},{"m":102,"l":"wheels, gear"}],"oldhp":1000},{"id":"apc_wz551","g":"APCs","name":"WZ551","hp":1000,"crit":101,"burn":18,"dm":72,"zones":[{"m":27,"l":"armour"},{"m":102,"l":"wheels, gear"}],"oldhp":1000},{"id":"usaav_m6","g":"Mobile AA","name":"M6 Linebacker","hp":1000,"crit":101,"burn":18,"dm":72,"zones":[{"m":86,"l":"tracks"},{"m":27,"l":"armour"}],"oldhp":1000},{"id":"aav_tunguska","g":"Mobile AA","name":"Tunguska","hp":1000,"crit":101,"burn":18,"dm":72,"zones":[{"m":86,"l":"tracks"},{"m":27,"l":"armour"}],"oldhp":1000},{"id":"aav_type95","g":"Mobile AA","name":"Type 95 AA","hp":1000,"crit":101,"burn":18,"dm":72,"zones":[{"m":86,"l":"tracks"},{"m":27,"l":"armour"}],"oldhp":1000},{"id":"usjep_hmmwv","g":"Heavy jeeps","name":"HMMWV","hp":1000,"crit":101,"burn":18,"dm":71,"zones":[{"m":26,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":1000},{"id":"jep_vodnik","g":"Heavy jeeps","name":"Vodnik","hp":1000,"crit":101,"burn":18,"dm":71,"zones":[{"m":26,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":1000},{"id":"jep_nanjing","g":"Heavy jeeps","name":"Nanjing","hp":1000,"crit":101,"burn":18,"dm":71,"zones":[{"m":26,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":1000},{"id":"xpak_hummertow","g":"Heavy jeeps","name":"Hummer TOW","hp":1000,"crit":101,"burn":18,"dm":71,"zones":[{"m":26,"l":"hull"},{"m":111,"l":"thin metal"},{"m":102,"l":"wheels, gear"}],"oldhp":1000},{"id":"xpak2_semi","g":"Heavy jeeps","name":"semi truck (AF)","hp":1000,"crit":101,"burn":18,"dm":71,"zones":[{"m":26,"l":"hull"},{"m":22,"l":"wheels"}],"oldhp":null},{"id":"jeep_faav","g":"Light jeeps","name":"FAAV","hp":750,"crit":76,"burn":12,"dm":110,"zones":[{"m":26,"l":"hull"},{"m":111,"l":"thin metal"},{"m":22,"l":"wheels"}],"oldhp":750},{"id":"jep_paratrooper","g":"Light jeeps","name":"Paratrooper","hp":750,"crit":75,"burn":12,"dm":110,"zones":[{"m":26,"l":"hull"},{"m":111,"l":"thin metal"},{"m":22,"l":"wheels"}],"oldhp":750},{"id":"jep_mec_paratrooper","g":"Light jeeps","name":"MEC Paratrooper","hp":750,"crit":76,"burn":12,"dm":110,"zones":[{"m":26,"l":"hull"},{"m":111,"l":"thin metal"},{"m":22,"l":"wheels"}],"oldhp":750},{"id":"xp2_musclecar_01","g":"Light jeeps","name":"muscle car (AF)","hp":750,"crit":76,"burn":12,"dm":110,"zones":[{"m":26,"l":"hull"},{"m":22,"l":"wheels"}],"oldhp":null},{"id":"xpak_ailraider","g":"Light (SF)","name":"AIL Raider","hp":750,"crit":76,"burn":12,"dm":110,"zones":[{"m":27,"l":"armour"},{"m":22,"l":"wheels"}],"oldhp":750},{"id":"xpak_atv","g":"Light (SF)","name":"ATV","hp":500,"crit":76,"burn":12,"dm":110,"zones":[{"m":111,"l":"thin metal"},{"m":22,"l":"wheels"}],"oldhp":500},{"id":"xpak_civ1","g":"Light (SF)","name":"civilian car","hp":600,"crit":76,"burn":12,"dm":110,"zones":[{"m":26,"l":"hull"},{"m":111,"l":"thin metal"},{"m":22,"l":"wheels"}],"oldhp":600},{"id":"xpak_civ2","g":"Light (SF)","name":"civilian pickup","hp":1000,"crit":76,"burn":12,"dm":110,"zones":[{"m":111,"l":"thin metal"},{"m":22,"l":"wheels"}],"oldhp":1000},{"id":"xpak_forklift","g":"Light (SF)","name":"forklift","hp":440,"crit":76,"burn":12,"dm":null,"zones":[{"m":111,"l":"thin metal"},{"m":22,"l":"wheels"}],"oldhp":440},{"id":"boat_rib","g":"Boats","name":"RIB","hp":750,"crit":76,"burn":12,"dm":110,"zones":[{"m":111,"l":"thin metal"},{"m":22,"l":"wheels"}],"oldhp":750},{"id":"xpak_jetski","g":"Boats","name":"jet ski","hp":400,"crit":76,"burn":12,"dm":110,"zones":[{"m":111,"l":"thin metal"},{"m":22,"l":"wheels"}],"oldhp":400},{"id":"ahe_ah1z","g":"Attack helicopters","name":"AH-1Z","hp":875,"crit":101,"burn":18,"dm":31,"zones":[{"m":31,"l":"hull"},{"m":106,"l":"skids"}],"oldhp":1000},{"id":"ahe_havoc","g":"Attack helicopters","name":"Mi-28","hp":875,"crit":101,"burn":18,"dm":31,"zones":[{"m":31,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":1000},{"id":"ahe_z10","g":"Attack helicopters","name":"Z-10","hp":875,"crit":101,"burn":18,"dm":31,"zones":[{"m":31,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":1000},{"id":"xpak_apache","g":"Attack helicopters","name":"Apache","hp":875,"crit":101,"burn":18,"dm":31,"zones":[{"m":27,"l":"weak spots"},{"m":31,"l":"hull"},{"m":102,"l":"wheels, gear"},{"m":105,"l":"rotor blades"}],"oldhp":1000},{"id":"xpak_hind","g":"Attack helicopters","name":"Mi-24 Hind","hp":900,"crit":101,"burn":18,"dm":31,"zones":[{"m":27,"l":"light armour"},{"m":31,"l":"hull"},{"m":22,"l":"skin (rubber)"},{"m":102,"l":"cockpit"},{"m":105,"l":"rotor blades"}],"oldhp":1300},{"id":"usthe_uh60","g":"Transport helicopters","name":"UH-60","hp":1350,"crit":151,"burn":18,"dm":31,"zones":[{"m":26,"l":"hull parts"},{"m":31,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":1500},{"id":"the_mi17","g":"Transport helicopters","name":"Mi-17","hp":1350,"crit":101,"burn":18,"dm":31,"zones":[{"m":31,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":1500},{"id":"chthe_z8","g":"Transport helicopters","name":"Z-8","hp":1350,"crit":101,"burn":18,"dm":31,"zones":[{"m":31,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":1500},{"id":"she_littlebird","g":"Light helicopters (AF)","name":"Little Bird","hp":650,"crit":101,"burn":18,"dm":31,"zones":[{"m":31,"l":"hull"},{"m":106,"l":"skids"}],"oldhp":null},{"id":"she_ec635","g":"Light helicopters (AF)","name":"EC635","hp":650,"crit":101,"burn":18,"dm":31,"zones":[{"m":31,"l":"hull"},{"m":106,"l":"skids"}],"oldhp":null},{"id":"che_wz11","g":"Light helicopters (AF)","name":"WZ-11","hp":650,"crit":101,"burn":18,"dm":31,"zones":[{"m":31,"l":"hull"},{"m":106,"l":"skids"}],"oldhp":null},{"id":"usair_f15","g":"Jets","name":"F-15E","hp":900,"crit":101,"burn":18,"dm":32,"zones":[{"m":32,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":1000},{"id":"ruair_su34","g":"Jets","name":"Su-34","hp":900,"crit":101,"burn":18,"dm":32,"zones":[{"m":32,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":1000},{"id":"air_f35b","g":"Jets","name":"F-35B","hp":825,"crit":101,"burn":18,"dm":32,"zones":[{"m":32,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":1000},{"id":"usair_f18","g":"Jets","name":"F/A-18","hp":825,"crit":101,"burn":18,"dm":32,"zones":[{"m":32,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":1000},{"id":"ruair_mig29","g":"Jets","name":"MiG-29","hp":825,"crit":101,"burn":18,"dm":32,"zones":[{"m":32,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":1000},{"id":"air_j10","g":"Jets","name":"J-10","hp":825,"crit":101,"burn":18,"dm":32,"zones":[{"m":32,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":1000},{"id":"air_su30mkk","g":"Jets","name":"Su-30MKK","hp":750,"crit":101,"burn":18,"dm":32,"zones":[{"m":32,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":1000},{"id":"air_a10","g":"Jets","name":"A-10","hp":850,"crit":101,"burn":18,"dm":32,"zones":[{"m":32,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":null},{"id":"air_su39","g":"Jets","name":"Su-39","hp":850,"crit":101,"burn":18,"dm":32,"zones":[{"m":32,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":null},{"id":"xpak2_fantan","g":"Jets","name":"Q-5 Fantan","hp":850,"crit":101,"burn":18,"dm":32,"zones":[{"m":32,"l":"hull"},{"m":102,"l":"wheels, gear"}],"oldhp":null},{"id":"ats_tow","g":"Emplacements","name":"TOW emplacement","hp":500,"crit":0,"burn":0,"dm":71,"zones":[{"m":27,"l":"armour"}],"oldhp":500},{"id":"ats_hj8","g":"Emplacements","name":"HJ-8 emplacement","hp":500,"crit":0,"burn":0,"dm":71,"zones":[{"m":27,"l":"armour"}],"oldhp":500},{"id":"usaas_stinger","g":"Emplacements","name":"Stinger emplacement","hp":500,"crit":0,"burn":0,"dm":71,"zones":[{"m":27,"l":"armour"}],"oldhp":500},{"id":"igla_djigit","g":"Emplacements","name":"Igla emplacement","hp":500,"crit":0,"burn":0,"dm":71,"zones":[{"m":27,"l":"armour"}],"oldhp":500},{"id":"usart_lw155","g":"Emplacements","name":"LW155","hp":1000,"crit":0,"burn":0,"dm":98,"zones":[{"m":51,"l":"metal"}],"oldhp":1000},{"id":"ars_d30","g":"Emplacements","name":"D-30","hp":1000,"crit":0,"burn":0,"dm":98,"zones":[{"m":51,"l":"metal"}],"oldhp":1000}],"cells":{"38,22":0.3,"38,23":0.66,"38,25":3,"38,26":0.3,"38,27":0,"38,28":0,"38,29":0,"38,30":0,"38,31":0.05,"38,32":0.05,"38,51":0,"38,77":0.7,"38,86":0,"38,98":0,"38,102":0,"38,111":0.3,"39,0":0.5,"39,22":0.25,"39,23":0.5,"39,24":0.5,"39,25":1.5,"39,26":0.25,"39,27":0,"39,28":0,"39,29":0,"39,30":0,"39,31":0.2,"39,32":0.5,"39,51":0,"39,71":0.5,"39,72":0.5,"39,77":0.325,"39,86":0,"39,98":0,"39,102":0,"39,105":0.5,"39,106":0.5,"39,110":0.5,"39,111":0.5,"40,22":0.5,"40,23":0.5,"40,25":3,"40,26":0.5,"40,27":0.25,"40,28":0,"40,29":0,"40,30":0,"40,31":0.05,"40,32":0.05,"40,51":0,"40,71":0.05,"40,72":0,"40,77":0.5,"40,86":0,"40,98":0,"40,102":0,"40,110":0.05,"40,111":0.5,"41,22":0.25,"41,23":0.52,"41,25":3,"41,26":0,"41,27":0,"41,28":0,"41,29":0,"41,30":0,"41,31":0.05,"41,32":0.05,"41,51":0,"41,77":0.7,"41,86":0,"41,98":0,"41,102":0,"41,110":0.4,"41,111":0.25,"42,23":1.75,"42,24":1.75,"42,25":1.75,"42,26":1.34,"42,27":0.75,"42,28":0.6,"42,29":0.2,"42,30":0.15,"42,31":0.5,"42,51":0.015,"42,71":0.04,"42,72":0.025,"42,98":0,"42,102":0.75,"42,110":2,"43,22":1.6,"43,26":1.6,"43,27":0.9,"43,28":0.9,"43,29":0.7,"43,30":0.52,"43,31":1.5,"43,32":2,"43,51":0.052,"43,98":0,"43,102":0.9,"43,111":1.6,"44,51":0,"44,72":0.05,"44,98":0.1,"48,0":0,"48,22":0,"48,23":5,"48,24":5,"48,25":5,"48,26":0,"48,27":0,"48,28":0,"48,29":0,"48,30":0,"48,31":0,"48,32":0,"48,51":0,"48,71":0,"48,72":0,"48,77":5,"48,86":0,"48,98":0,"48,102":0,"48,105":0,"48,106":0,"48,110":0,"48,111":0,"49,22":0,"49,31":3,"49,32":20,"49,51":0,"49,98":0,"49,111":0,"50,22":0,"50,26":0.5,"50,27":0.25,"50,28":0.25,"50,51":0,"50,71":0.5,"50,72":0,"50,86":0,"50,98":0.1,"50,110":2,"50,111":0,"52,22":3,"52,26":1.59,"52,27":0.93,"52,28":0.93,"52,29":0.62,"52,30":0.475,"52,31":0.9,"52,32":2.1,"52,51":0.047,"52,98":0,"52,102":0.93,"52,111":3,"53,26":0.25,"53,27":0.25,"53,28":0.25,"53,29":0.15,"53,30":0.1,"53,51":0.01,"53,71":0.25,"53,72":0.15,"53,98":0,"53,102":0,"53,110":0.5,"55,22":1.2,"55,26":1.2,"55,27":0.975,"55,28":0.6,"55,29":0.6,"55,30":0.6,"55,31":0.3,"55,51":0.05,"55,71":0,"55,72":0,"55,98":0,"55,102":0.975,"55,110":0.5,"55,111":1.2,"56,23":1.75,"56,24":1.75,"56,25":1.75,"56,31":2,"56,32":2,"56,51":0,"56,71":2,"56,72":1.4,"56,77":1.5,"56,98":1.5,"56,110":2,"57,23":4,"57,24":4,"57,25":6,"57,26":1.79,"57,27":0.1,"57,28":0.1,"57,29":0.1,"57,30":0,"57,31":0.55,"57,32":15,"57,51":0,"57,72":0.2,"57,86":0.66,"57,98":0,"57,102":0.1,"69,22":0,"69,32":3,"69,51":0,"69,71":2.6,"69,72":0.4,"69,86":0.2,"69,98":0.2,"69,110":5,"69,111":0,"70,23":1.75,"70,24":1.75,"70,25":1.75,"70,26":0.25,"70,27":0.25,"70,28":0.25,"70,29":0,"70,30":0,"70,31":0.1,"70,32":0.1,"70,51":0,"70,72":0.05,"70,98":0.1,"70,110":2,"80,22":0,"80,23":0.2,"80,24":0.2,"80,25":0.2,"80,51":0,"80,72":0.7,"80,98":0.5,"87,22":0.8,"87,23":1.5,"87,24":1.5,"87,25":1.5,"87,26":0.8,"87,27":0.35,"87,28":0.05,"87,29":0.005,"87,30":0,"87,31":0.35,"87,32":0.45,"87,51":0.015,"87,72":0.05,"87,86":0.5,"87,98":0.01,"87,102":0.35,"88,23":4,"88,24":4,"88,25":6,"88,27":0.5,"88,28":0.5,"88,29":0.25,"88,30":0.15,"88,31":1.1,"88,32":20,"88,51":0.015,"88,86":0.66,"88,102":0.5,"88,111":3,"89,0":0,"89,22":0,"89,26":0,"89,27":0,"89,28":0,"89,29":0,"89,30":0,"89,31":0,"89,32":0,"89,51":0,"89,71":0,"89,72":0,"89,86":0,"89,98":0,"89,102":0,"89,105":0,"89,106":0,"89,110":0,"89,111":0,"109,23":2,"109,24":2,"109,25":2,"109,26":0.5,"109,27":0.5,"109,28":0.5,"109,29":0,"109,30":0,"109,32":2,"109,51":0,"109,71":0.4,"109,72":0.2,"109,98":0.01,"109,110":2,"113,22":0.8,"113,23":1.5,"113,24":1.5,"113,25":1.5,"113,26":0.8,"113,27":0.35,"113,28":0.05,"113,29":0.005,"113,30":0,"113,31":0.35,"113,32":0.45,"113,51":0.015,"113,72":0.05,"113,86":0.5,"113,98":0.01,"113,102":0.35}}</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const C = D.cells, W = D.weapons, V = D.vehicles;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const mod = (a, d) => { const k = a + ',' + d; return k in C ? C[k] : 1; };
+const fmt = x => String(Math.round(x * 10) / 10);
+const cap = n => n > 99 ? '99+' : String(n);
+const NOVEH = new Set();
+const shotsS = per => per > 0 ? Math.ceil(100 / per - 1e-9) : null;
+const vhits = (v, per, mode) => per > 0 ? (mode === 'burn' && v.crit > 0 ? Math.ceil((v.hp - v.crit) / per - 1e-9) : Math.ceil(v.hp / per - 1e-9)) : null;
+const heat = n => n == null ? 'no' : n <= 1 ? 'h1' : n <= 2 ? 'h2' : n <= 3 ? 'h3' : n <= 5 ? 'h4' : n <= 10 ? 'h5' : n <= 30 ? 'h6' : 'h7';
+const LEG = [['h1', '1'], ['h2', '2'], ['h3', '3'], ['h4', '4–5'], ['h5', '6–10'], ['h6', '11–30'], ['h7', '31+']];
+for (const id of ['lg1', 'lg2', 'lg3']) document.getElementById(id).innerHTML = LEG.map(([c, l]) => `<span><i class="${c}"></i>${l}</span>`).join('') + '<span>— no damage</span>';
+const dmgAt = (w, dist) => !w.d0 || dist <= w.d0 ? w.dmg : dist >= w.d1 ? w.mind : w.dmg - (w.dmg - w.mind) * (dist - w.d0) / (w.d1 - w.d0);
+const tags = w => (w.new ? '<span class="tag n">new</span>' : '') + (w.chg ? `<span class="tag x" title="${esc(w.chg)}">changed</span>` : '');
+const wcell = w => `<td class="l w"><b>${esc(w.name)}</b>${tags(w)}<small>${esc(w.who)}${w.chg ? ' · ' + esc(w.chg) : ''}</small></td>`;
+
+// soldier figure, in the site's hit colours
+const P = (x, y, w, h, c, r = 4) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="var(${c})"/>`;
+document.getElementById('fig').innerHTML = `<ellipse cx="60" cy="252" rx="38" ry="5" fill="#000" opacity=".35"/><circle cx="60" cy="24" r="17" fill="var(--head)"/>` +
+  P(53, 40, 14, 8, '--body', 2) + P(34, 48, 52, 70, '--body', 8) + P(38, 52, 44, 58, '--vest', 6) +
+  P(18, 50, 16, 48, '--limb', 7) + P(86, 50, 16, 48, '--limb', 7) + P(14, 96, 14, 52, '--limb', 6) + P(92, 96, 14, 52, '--limb', 6) +
+  P(36, 116, 48, 14, '--body', 4) + P(36, 126, 22, 56, '--body', 7) + P(62, 126, 22, 56, '--body', 7) + P(38, 180, 18, 66, '--limb', 6) + P(64, 180, 18, 66, '--limb', 6) +
+  `<path d="M44 60h32M44 72h32M44 84h32M44 96h32" stroke="#0a4a34" stroke-width="2"/>`;
+
+// infantry
+const GROUPS = [...new Set(W.filter(w => w.cat === 'inf').map(w => w.g))];
+let kit = 'All', dist = 0, isort = null;
+const DISTS = [[0, '≤30 m'], [50, '50 m'], [75, '75 m'], [100, '100 m'], [150, '150 m'], [200, '200+ m']];
+const chips = (el, items, cur, cb) => { el.querySelectorAll('button').forEach(b => b.remove());
+  for (const [v, l] of items) { const b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.textContent = l; b.setAttribute('aria-pressed', String(v === cur)); b.onclick = () => { cb(v); chips(el, items, v, cb); }; el.appendChild(b); } };
+chips(document.getElementById('kits'), [['All', 'All'], ...GROUPS.map(g => [g, g])], kit, v => { kit = v; rInf(); });
+chips(document.getElementById('dist'), DISTS, dist, v => { dist = v; rInf(); });
+const ZS = [[25, 'Head', 'Head'], [24, 'Body', 'Body'], [23, 'Body armour', 'Armour'], [77, 'Arms, shins', 'Limbs']];
+const infCell = (w, z) => { const d = dmgAt(w, dist) * mod(w.mat, z); const n = shotsS(d); if (n == null) return { n: null, h: '<td class="c no">—</td>' };
+  if (w.batch) { const s = Math.ceil(n / w.batch); return { n: s, h: `<td class="c ${heat(s)}"><b>${s}</b><small>${n} pellets</small></td>` }; }
+  return { n, h: `<td class="c ${heat(n)}"><b>${n}</b><small>${fmt(d)} hp</small></td>` }; };
+function rInf() {
+  const rows = W.filter(w => w.cat === 'inf' && (kit === 'All' || w.g === kit));
+  const cells = rows.map(w => ({ w, c: ZS.map(([z]) => infCell(w, z)) }));
+  if (isort != null) cells.sort((a, b) => (a.c[isort].n ?? 999) - (b.c[isort].n ?? 999));
+  let g = '', h = `<thead><tr><th class="l">Weapon</th><th>Damage</th>${ZS.map(([, l, sl], i) => `<th class="s" data-i="${i}" title="Sort"><span class="lg">${l}</span><span class="sm">${sl}</span>${isort === i ? ' ↑' : ''}</th>`).join('')}</tr></thead><tbody>`;
+  for (const { w, c } of cells) { if (isort == null && w.g !== g) { g = w.g; h += `<tr class="gh"><td colspan="6">${esc(g)}</td></tr>`; }
+    const d = dmgAt(w, dist); h += `<tr>${wcell(w)}<td>${fmt(d)}${w.batch ? '×' + w.batch : ''}${w.d0 && dist > w.d0 ? ' <small>(of ' + w.dmg + ')</small>' : ''}</td>${c.map(x => x.h).join('')}</tr>`; }
+  const t = document.getElementById('ti'); t.innerHTML = h + '</tbody>';
+  t.querySelectorAll('th.s').forEach(th => th.onclick = () => { const i = +th.dataset.i; isort = isort === i ? null : i; rInf(); });
+}
+rInf();
+{ let h = '<thead><tr><th class="l">Blast</th><th>At the centre</th><th>Radius</th><th>Kills within</th></tr></thead><tbody>', g = '';
+  for (const w of W.filter(w => w.ex)) { const grp = w.cat === 'veh' ? 'Vehicles and aircraft' : 'Hand-held explosives'; if (grp !== g) { g = grp; h += `<tr class="gh"><td colspan="4">${g}</td></tr>`; }
+    const b = w.ex * mod(w.em, 24), r = w.er, kr = b > 100 ? r * (1 - 0.8 * 100 / b) : 0;
+    h += `<tr>${wcell(w)}<td>${Math.round(b)}</td><td>${fmt(r)}${w.er2 && w.er2 !== r ? '–' + fmt(w.er2) : ''} m</td><td class="${kr > 0 ? heat(kr > 4 ? 1 : kr > 2 ? 2 : 3) : 'no'}">${kr > 0 ? '≈' + fmt(kr) + ' m' : 'not with one'}</td></tr>`; }
+  document.getElementById('te').innerHTML = h + '</tbody>'; }
+
+// vehicles
+const vsel = document.getElementById('vsel');
+let vg = '', opt = ''; for (const v of V) { if (v.g !== vg) { if (vg) opt += '</optgroup>'; vg = v.g; opt += `<optgroup label="${esc(vg)}">`; } opt += `<option value="${esc(v.id)}">${esc(v.name)} — ${v.hp} HP</option>`; }
+vsel.innerHTML = opt + '</optgroup>'; vsel.value = 'ustnk_m1a2';
+let vmode = 'burn', gmode = 'burn';
+const MODES = [['burn', 'to set on fire'], ['kill', 'to destroy']];
+chips(document.getElementById('vmode'), MODES, vmode, v => { vmode = v; rVeh(); });
+chips(document.getElementById('gmode'), MODES, gmode, v => { gmode = v; rGrid(); });
+const vc = (w, v, m, mode) => { if (NOVEH.has(w.mat)) return { n: null, h: '<td class="c no">—</td>' };
+  const c = w.dmg ? w.dmg * mod(w.mat, m) : 0, b = w.ex ? w.ex * mod(w.em, v.dm ?? 0) : 0;
+  if (c <= 0 && b <= 0) return { n: null, h: '<td class="c no">—</td>' };
+  if (c <= 0) { const n = vhits(v, b, mode); return { n, h: `<td class="c ${heat(n)}" title="blast only, at the centre"><b>${cap(n)}</b><small>blast</small></td>` }; }
+  const n = vhits(v, c + b, mode);
+  return { n, h: `<td class="c ${heat(n)}" title="round ${fmt(c)} hp${b > 0 ? ' + blast ' + fmt(b) + ' hp' : ''}"><b>${cap(n)}</b><small>${fmt(c + b)} hp</small></td>` }; };
+function rVeh() {
+  const v = V.find(x => x.id === vsel.value), ts = v.crit > 0 ? Math.round(v.crit / v.burn) : 0;
+  document.getElementById('vpass').innerHTML = `<div><b>${v.hp} HP</b><span>${v.oldhp ? (v.oldhp !== v.hp ? v.oldhp + ' in 1.0' : 'same as 1.0') : 'not in 1.0'}</span></div>` +
+    (v.crit > 0 ? `<div><b>&lt; ${v.crit}</b><span>catches fire</span><div class="bar"><i style="width:${100 * v.crit / v.hp}%"></i></div></div><div><b>≈${ts} s</b><span>burning until it dies (−${v.burn} HP/s)</span></div>` : '<div><b>—</b><span>does not burn, only destroyed</span></div>') +
+    `<div><b>${v.zones.length}</b><span>armour zones: ${esc(v.zones.map(z => z.l).join(', '))}</span></div>`;
+  const mode = v.crit > 0 ? vmode : 'kill';
+  let h = `<thead><tr><th class="l">Weapon</th>${v.zones.map(z => `<th>${esc(z.l)}</th>`).join('')}</tr></thead><tbody>`, g = '';
+  for (const w of W) { const cs = v.zones.map(z => vc(w, v, z.m, mode)); if (cs.every(x => x.n == null)) continue;
+    if (w.g !== g) { g = w.g; h += `<tr class="gh"><td colspan="${v.zones.length + 1}">${esc(g)}</td></tr>`; }
+    h += `<tr>${wcell(w)}${cs.map(x => x.h).join('')}</tr>`; }
+  document.getElementById('tv').innerHTML = h + '</tbody>';
+}
+vsel.onchange = rVeh; rVeh();
+
+// grid
+const VB = id => V.find(v => v.id === id);
+const GC = [['Infantry', [[25, 'Head'], [24, 'Body'], [23, 'Body armour'], [77, 'Arms, shins']].map(([z, l]) => ({ z, l }))],
+  ['Wheeled', [{ v: 'jeep_faav', m: 111, l: 'Light jeep' }, { v: 'usjep_hmmwv', m: 26, l: 'Heavy jeep' }, { v: 'usapc_lav25', m: 27, l: 'APC' }]],
+  ['Tank', [{ v: 'ustnk_m1a2', m: 86, l: 'Tracks' }, { v: 'ustnk_m1a2', m: 28, l: 'Rear, top' }, { v: 'ustnk_m1a2', m: 29, l: 'Side' }, { v: 'ustnk_m1a2', m: 30, l: 'Front' }]],
+  ['Aircraft', [{ v: 'ahe_ah1z', m: 31, l: 'Attack heli' }, { v: 'the_mi17', m: 31, l: 'Transport heli' }, { v: 'air_f35b', m: 32, l: 'Jet' }]],
+  ['Emplacement', [{ v: 'ats_tow', m: 27, l: 'AT, AA' }]]];
+const soldierCell = (w, z) => { const c = w.dmg ? w.dmg * mod(w.mat, z) : 0, b = w.ex ? w.ex * mod(w.em, 24) : 0;
+  if (c <= 0 && b <= 0) return '<td class="c no">—</td>';
+  if (w.batch) { const s = Math.ceil(shotsS(c) / w.batch); return `<td class="c ${heat(s)}"><b>${s}</b></td>`; }
+  if (c <= 0) { const n = shotsS(b); return `<td class="c ${heat(n)}" title="blast at the centre"><b>${n}</b></td>`; }
+  const hi = shotsS(c), lo = b > 0 ? shotsS(c + b) : hi; return `<td class="c ${heat(lo)}"><b>${lo === hi ? hi : lo + '–' + hi}</b></td>`; };
+function rGrid() {
+  const n = GC.reduce((s, [, cs]) => s + cs.length, 1);
+  let h = `<thead><tr><th class="l" rowspan="2">Weapon</th>${GC.map(([g, cs]) => `<th colspan="${cs.length}" style="text-align:center;border-bottom:1px solid var(--line)">${g}</th>`).join('')}</tr><tr>${GC.flatMap(([, cs]) => cs.map(c => `<th>${esc(c.l)}${c.v ? '<br><small>' + VB(c.v).hp + ' HP</small>' : ''}</th>`)).join('')}</tr></thead><tbody>`, g = '';
+  for (const w of W) { if (w.g !== g) { g = w.g; h += `<tr class="gh"><td colspan="${n}">${esc(g)}</td></tr>`; }
+    h += `<tr><td class="l w"><b>${esc(w.name)}</b>${tags(w)}</td>${GC.flatMap(([, cs]) => cs.map(c => c.z ? soldierCell(w, c.z) : vc(w, VB(c.v), c.m, VB(c.v).crit > 0 ? gmode : 'kill').h)).join('')}</tr>`; }
+  document.getElementById('tg').innerHTML = h + '</tbody>';
+}
+rGrid();
+
+// tabs on the address's #name
+const TABS = ['infantry', 'vehicles', 'grid', 'changes'];
+function route() { const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'infantry';
+  for (const k of TABS) document.getElementById('v-' + k).classList.toggle('on', k === t);
+  document.querySelectorAll('.tabs a').forEach(a => { if (a.getAttribute('href') === '#' + t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); }
+window.addEventListener('hashchange', route); route();
+}
+</script>
+</body>
+</html>

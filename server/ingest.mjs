@@ -726,7 +726,7 @@ ${abs ? `<link rel="canonical" href="${escH(abs + canon.replace(/^\//, ''))}">\n
 <link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>${WWW_CSS}</style>
 </head><body>
-<header><a class="brand" href="/">BF2 <b>Round</b> Replay</a><nav><a href="/rounds/">Rounds</a><a href="/players/">Players</a><a href="/maps/">Maps</a><a href="/records/">Records</a><a href="/rss.xml">RSS</a></nav></header>
+<header><a class="brand" href="/">BF2 <b>Round</b> Replay</a><nav><a href="/rounds/">Rounds</a><a href="/players/">Players</a><a href="/maps/">Maps</a><a href="/records/">Records</a><a href="/damage/">Damage</a><a href="/rss.xml">RSS</a></nav></header>
 <main>
 ${body}
 </main>
@@ -739,7 +739,7 @@ const WWW_FIND = `(function(){var f=document.getElementById('find'),c=document.g
 function go(){var q=f.value.trim().toLowerCase(),n=0;R.forEach(function(r){var on=!q||r.getAttribute('data-f').indexOf(q)>=0;r.hidden=!on;if(on)n++;});c.textContent=q?n+' of '+R.length:'';no.hidden=!q||n>0;if(q&&!n)no.textContent='No player has \u201c'+f.value.trim()+'\u201d in his name.';try{history.replaceState(null,'',q?'#'+encodeURIComponent(f.value.trim()):location.pathname);}catch(e){}}
 f.oninput=go;f.onkeydown=function(e){if(e.key==='Enter'){var v=R.filter(function(r){return!r.hidden;});if(v.length===1)location.href=v[0].querySelector('a').href;}};
 if(location.hash.length>1){try{f.value=decodeURIComponent(location.hash.slice(1));}catch(e){}go();}})();`;
-const WWW_VER = 7;   // (raise when the pages change: they are all written again; 2: records; 3, v192: the records of the highlights; 4, v193: Find a player; 5, v201: records by server; 6, v202: a round's demo to download; 7, v268: EA's notice, Credits, the icon)
+const WWW_VER = 8;   // (raise when the pages change: they are all written again; 2: records; 3, v192: the records of the highlights; 4, v193: Find a player; 5, v201: records by server; 6, v202: a round's demo to download; 7, v268: EA's notice, Credits, the icon; 8, v281: Damage in the header)
 function writeWww(d, dec) {
   const abs = DOMAIN ? `https://${DOMAIN}/` : '';
   // nothing new (the same rounds, decoder, domain and pages as last time: bf2replay-reprocess runs this every minute): skip
@@ -895,7 +895,7 @@ ${abs ? `<atom:link href="${escH(abs)}rss.xml" rel="self" type="application/rss+
 </channel></rss>
 `);
   if (abs) {
-    const urls = ['', 'rounds/', 'players/', 'maps/', 'records/', ...(manySrv ? SV.map(([sv]) => recHref(sv).slice(1)) : []), ...[...months.keys()].map(m => `rounds/${m}.html`), ...R.map(r => `rounds/${idOf(r.name)}.html`), ...PL.map(a => `players/${nickSlug(a.nick)}.html`), ...ML.map(([m]) => `maps/${m}.html`)];
+    const urls = ['', 'rounds/', 'players/', 'maps/', 'records/', 'damage/', ...(manySrv ? SV.map(([sv]) => recHref(sv).slice(1)) : []), ...[...months.keys()].map(m => `rounds/${m}.html`), ...R.map(r => `rounds/${idOf(r.name)}.html`), ...PL.map(a => `players/${nickSlug(a.nick)}.html`), ...ML.map(([m]) => `maps/${m}.html`)];
     files.set('sitemap.xml', `<?xml version="1.0" encoding="utf-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${escH(abs + u)}</loc></url>`).join('\n')}\n</urlset>\n`);
     files.set('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${abs}sitemap.xml\n`);
   }

@@ -14,7 +14,7 @@ This repository is the whole site together with the scripts for the server:
 ```
 site/         the site itself: index.html + assets/ (maps, icons, wall and terrain data for "who could see whom",
               vehicle models, pictures for link previews: assets/og, the page's fonts: assets/fonts), credits/ (the
-              page of credits and licences), favicon.svg / .ico, apple-touch-icon.png (the site's icon)
+              page of credits and licences), damage/ (the weapon damage tables), favicon.svg / .ico, apple-touch-icon.png (the site's icon)
 server/       for the VPS: install.sh (installs everything in one run), fetch.mjs (takes demos from the servers' pages),
               ingest.mjs (decodes demos), update.sh (updates from GitHub), units.sh (systemd timers and Caddy),
               notify.mjs / digest.mjs / alerts.mjs (posts, summaries, admin alerts), admin.mjs + admin.html (the admin
@@ -135,7 +135,7 @@ the exact collision shapes of the maps `site/assets/geo`, the maps' trees `site/
 minimaps `site/assets/maps_hd`). Unpack it over your clone and push:
 
 ```bash
-V=v280                                   # the version in the archive's name
+V=v283                                   # the version in the archive's name
 rm -rf /tmp/bf2-round-replay-$V && unzip -q -o bf2-round-replay-$V.zip -d /tmp/bf2-round-replay-$V
 rsync -a --delete --exclude .git /tmp/bf2-round-replay-$V/ path/to/your/clone/
 cd path/to/your/clone && git add -A && git commit -m "$V" && git push

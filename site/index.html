@@ -102,7 +102,7 @@ header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px
 #navBtn { display: none; }
 @media (max-width: 640px) {
   body.site #navBtn { display: inline-flex; width: 44px; justify-content: center; font-size: 18px; }
-  body.site .actions:not(.open) > :is(#themeBtn, #rndLink, #recLink, #statLink, #moreBtn) { display: none; }
+  body.site .actions:not(.open) > :is(#themeBtn, #rndLink, #recLink, #statLink, #dmgLink, #moreBtn) { display: none; }
   body.site .actions.open { flex-basis: 100%; }
   body.site .actions { margin-left: auto; }
 }
@@ -1091,9 +1091,11 @@ body.mbar-on { padding-bottom: 72px; }
       <a class="btn" id="rndLink" href="#rounds=1" hidden title="All the site's rounds: by server, map, day, player">Rounds</a>
       <a class="btn" id="recLink" href="records/" hidden title="The best in one round and who did most: the last 7 days, 30 days, all rounds">Records</a>
       <a class="btn" id="statLink" href="#stats=1" hidden title="Clans, vehicles, the servers (when they play, their maps and flags), search the moments">Stats</a>
+      <!-- (v281, Sagara: "згенеруй окрему сторінку з цими данними на англійскій мові, для сайту") the weapon damage tables of BF2 1.5 -->
+      <a class="btn" id="dmgLink" href="damage/" hidden title="Weapon damage in BF2 1.5: shots to kill, hits to set a vehicle on fire">Damage</a>
       <button class="btn" id="moreBtn" aria-expanded="false" hidden title="Open your own demo, what the decoder reads, the demo file's details">Tools ▾</button>
       <button class="btn revb" id="revBtn" type="button" hidden aria-pressed="false">Review ↗</button>
-      <button class="btn" id="navBtn" type="button" aria-expanded="false" aria-label="Menu: rounds, records, stats, colours" title="Rounds, records, stats, colours">☰</button>
+      <button class="btn" id="navBtn" type="button" aria-expanded="false" aria-label="Menu: rounds, records, stats, damage, colours" title="Rounds, records, stats, damage, colours">☰</button>
       <button class="btn admb" id="admBtn" type="button" hidden aria-haspopup="dialog" aria-controls="admDlg" title="Log in: the admins of the site and of its servers">Admin</button>
     </div>
   </header>
@@ -1282,7 +1284,7 @@ body.mbar-on { padding-bottom: 72px; }
   <!-- (v213, Sagara: "додай в подяки посилання на High Definition Minimap"; v268, todo 331: EA's notice and the page of
        credits and licences, Sagara: "Так, роби всі правки") -->
   <footer class="sitefoot">
-    <p class="thanks">Thanks to <a href="https://www.moddb.com/addons/high-definition-minimap" target="_blank" rel="noopener">Deine-Augen's High Definition Minimap</a> (ModDB) for the sharp map pictures, and to <a href="https://github.com/Kakarotto22/bf2-replay-viewer" target="_blank" rel="noopener">Kakarotto22's bf2-replay-viewer</a> (MIT) for the demo layouts. · <a href="credits/">Credits &amp; licences</a></p>
+    <p class="thanks">Thanks to <a href="https://www.moddb.com/addons/high-definition-minimap" target="_blank" rel="noopener">Deine-Augen's High Definition Minimap</a> (ModDB) for the sharp map pictures, and to <a href="https://github.com/Kakarotto22/bf2-replay-viewer" target="_blank" rel="noopener">Kakarotto22's bf2-replay-viewer</a> (MIT) for the demo layouts. · <a href="damage/">Weapon damage</a> · <a href="credits/">Credits &amp; licences</a></p>
     <p class="thanks">This website is not endorsed by or affiliated with EA or its licensors.</p>
   </footer>
 </div>
@@ -1291,7 +1293,7 @@ body.mbar-on { padding-bottom: 72px; }
 (() => {
 'use strict';
 // the viewer's version: shown next to the name in the header; the build scripts name the zips after it
-const APP_VERSION = 'v280';
+const APP_VERSION = 'v283';
 // (v196) the admins' part of the page (server/admin-round.js: the hints for admins and all that goes with them) is not in
 // this page: the admin server hands it over once an admin has logged in (adminLoad, the Admin tab), and it puts here what
 // the page calls
@@ -15407,7 +15409,7 @@ async function serverBoot() {
   // links with previews only when the web server serves them (its config may not have /r/ and /p/ yet)
   const r0 = d.share && d.rounds.find(x => !x.empty);
   if (r0) fetch(siteBase() + 'r/' + encodeURIComponent(linkId(r0.name)), { method: 'HEAD', cache: 'no-cache' }).then(res => { serverData.shareOk = res.ok && /html/.test(res.headers.get('content-type') || ''); }).catch(() => {});
-  document.body.classList.add('site'); $('#moreBtn').hidden = false; $('#rndLink').hidden = false; $('#recLink').href = siteBase() + 'records/'; $('#recLink').hidden = false; $('#statLink').hidden = false; versionWatch(); reprocIdxAt = Date.now(); setTimeout(reprocRefresh, 0);
+  document.body.classList.add('site'); $('#moreBtn').hidden = false; $('#rndLink').hidden = false; $('#recLink').href = siteBase() + 'records/'; $('#recLink').hidden = false; $('#statLink').hidden = false; $('#dmgLink').href = siteBase() + 'damage/'; $('#dmgLink').hidden = false; versionWatch(); reprocIdxAt = Date.now(); setTimeout(reprocRefresh, 0);
   session = { server: true, done: true, showEmpty: false, sort: 'score', dir: -1, job: null, rounds: d.rounds.map(x => ({ name: x.name, status: x.empty ? 'empty' : 'done', sum: x.sum, srv: x, file: null })) };
   // (v242: Copy link lives in the round bar's Share ▾ - its button stays hidden, Share ▾ clicks it)
   renderSession();
