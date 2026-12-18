@@ -75,6 +75,29 @@ cutting a game clip need the demo (and the clip can then be cut from the visitor
 
 Never removed: a demo on the Keep list and a demo whose round still has to be decoded again.
 
+**Download as an archive, then remove** (v285) — to free room server by server and period by period, keeping the demos
+yourself:
+
+1. Choose the **Server** (or *All servers*) and the **Period**: *All time*, *Played more than* 7 / 14 / 30 / 60 / 90 /
+   180 / 365 days ago, or a month (*Played in*). Each choice shows how many demos are kept here and how big they are.
+   Under them: how many of those demos and how many GB, the days they were played and the size of the `.zip`.
+2. **⬇ Download as .zip** — one archive, made on the server as it goes down (nothing is written on the VPS):
+   `bf2-demos-<server>-<period>-<date>-<n>.zip`, each demo a `.bf2demo` (a gzipped one unpacked) and `rounds.csv` (which
+   round each file is: played, server, map, players, kills, minutes, the link to it on the site). The browser's downloads
+   show how far it is; the archive appears in the list under it (*The archives made here*, 30 days) with "downloading:
+   N / M".
+3. Once it has come down whole — *downloaded whole* — **Remove these N demos** shows next to it. Click it, then click
+   again (*Click again: remove N demos*, 8 s) — no browser question. The next decoding run starts at once and removes
+   them; their rounds stay on the site and open as before (**⬇ Demo** then points to the demo's source page, if it
+   still has it). The row then says *removed*.
+
+A download that was cut (closed browser, lost connection) shows *the download was cut*: **Download again** makes the
+archive anew from the same rounds (those whose demo is still here). Remove is never offered before an archive has gone
+down whole. A demo on **Keep these demos** stays (the row says how many); one whose round waits to be decoded again goes
+right after it is. If a new decoder comes and **download a removed demo again** is on, such a demo is downloaded again
+from its page, decoded and removed again, as the ones removed by age. **×** takes an archive off the list (nothing is
+removed).
+
 ### Services
 
 Each job of the VPS with its state (*running*, *idle* — waiting for its next time — or *failed*: then look at its lines

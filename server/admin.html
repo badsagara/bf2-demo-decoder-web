@@ -59,6 +59,10 @@ details summary { cursor: pointer; color: var(--muted); }
 .dmform .w { color: var(--muted); font-size: 12.5px; } .dmform label.ck { flex-wrap: nowrap; align-items: flex-start; } .dmform label.ck input { margin-top: 3px; flex: none; }
 .dmplan { margin-top: 10px; padding: 10px 12px; background: var(--panel-2); border-radius: 4px; } .dmplan .row { margin: 2px 0; }
 .dmkeep { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+/* (v285) download as an archive, then remove */
+.dmarc { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.arcpick { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0 4px; } .arcpick label { display: flex; gap: 8px; align-items: baseline; flex: 1 1 260px; min-width: 0; } .arcpick select { flex: 1; min-width: 0; width: auto; }
+.arcrow .u { flex: 1 1 340px; } .arcrow .st { white-space: nowrap; } .arcrow button { padding: 2px 8px; }
 /* (v193) the background analysis: its buttons, the archives */
 .anact { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 10px 0 6px; }
 .anh { margin: 16px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
@@ -186,6 +190,15 @@ table.mini { border-collapse: collapse; margin: 6px 0 2px; font-size: 13px; } ta
       <div class="row"><b>Keep these demos</b><span class="muted">whatever the settings say (a round admins will want a clip for the game of)</span></div>
       <div id="dmKeepList"></div>
       <form class="addsrc" id="dmKeepForm"><input id="dmKeepIn" placeholder="a round: its name, its link (…/r/auto_2026_10_18_20_28_05) or id" aria-label="Round to keep the demo of" autocomplete="off" spellcheck="false"><button type="submit" class="primary">Keep its demo</button></form>
+    </div>
+    <div class="dmarc">
+      <div class="row"><b>Download as an archive, then remove</b><span class="muted">the demos of a server and a period as one .zip (rounds.csv in it says which round each is); once it has downloaded whole, its demos can be removed here - their rounds stay</span></div>
+      <div class="arcpick">
+        <label><span>Server</span><select id="arcSrv" aria-label="Server"></select></label>
+        <label><span>Period</span><select id="arcPer" aria-label="Period: when the rounds were played"></select></label>
+      </div>
+      <div class="dmplan" id="arcLook"></div>
+      <div id="arcList"></div>
     </div>
   </section>
 
@@ -642,7 +655,7 @@ let dmDirty = false, dmPreview = null;
 const dayStr = ms => ms ? new Date(ms).toISOString().slice(0, 10) : '';
 function planHtml(p, what) {
   if (!p) return '';
-  const W = { age: 'older than the days', limit: 'over the limit', disk: 'the disk nearly full' }, k = p.kept;
+  const W = { age: 'older than the days', limit: 'over the limit', disk: 'the disk nearly full', archived: 'archived below (Remove)' }, k = p.kept;
   const head = p.n ? `<div class="row"><b>${what}: ${p.n} demo${p.n === 1 ? '' : 's'} go (${mb(p.bytes)})</b><span class="muted">${Object.entries(p.by).map(([w, n]) => `${n} ${W[w] || w}`).join(', ')}${p.back ? ` · ${p.back} of them their page still lists (they can come back)` : ''}</span></div>` : `<div class="row"><b>${what}: no demo goes</b></div>`;
   const kept = `<div class="row muted">demos now: ${p.demos} (${mb(p.total)})${p.n ? ` → ${mb(p.after)}` : ''} · kept: ${k.recent} recent, ${k.hinted} with hints, ${k.waiting} not looked at yet, ${k.pinned} on the keep list, ${k.pending} to decode again${k.unlisted ? `, ${k.unlisted} no page lists (older than the days)` : ''}</div>`;
   const over = p.over ? '<div class="row warn">the demos kept take more than the limit by themselves</div>' : '';
@@ -671,7 +684,82 @@ function renderDemos() {
   if ($('#dmPrevX')) $('#dmPrevX').onclick = () => { dmPreview = null; dmDirty = false; render(); };
   $('#dmKeepList').innerHTML = D.keep.length ? D.keep.map(k => `<div class="src"><span class="u mono">${esc(k.name)}</span>${k.here ? '' : '<span class="tag">not on the site</span>'}<span class="tag">since ${esc(String(k.at || '').slice(0, 10))}</span><button type="button" class="danger" data-unkeep="${esc(k.name)}">Remove</button></div>`).join('') : '<div class="muted">none</div>';
   for (const b of document.querySelectorAll('#dmKeepList [data-unkeep]')) b.onclick = () => act('demos-keep', { round: b.dataset.unkeep, on: false }, b);
+  renderArc();
 }
+// (v285, Sagara: "кнопку, вивантажити демо в архів, а потім видалити - і випадайка по серверу і по строку") a server and a
+// period -> what is kept here of it -> one .zip (made on the server as it goes down, as All rounds' ⬇ Demos); the archives
+// made here below it: once one has downloaded whole, "Remove these demos" (a second click to be sure - no browser
+// question, which some browsers never show) and ingest.mjs removes them at once - their rounds stay
+const arc = { server: null, period: 'all', look: null, key: '', at: 0, busy: false, arm: '', armT: 0 };
+const arcKey = () => JSON.stringify([arc.server || '', arc.period]);
+const arcStaysTxt = (pinned, pending) => [pinned ? `${pinned} on the keep list stay${pinned === 1 ? 's' : ''}` : '', pending ? `${pending} go${pending === 1 ? 'es' : ''} after ${pending === 1 ? 'it is' : 'they are'} decoded again` : ''].filter(Boolean).join(', ');
+function renderArc() {
+  const A = S.demos?.arc; if (!A) return;
+  const sv = $('#arcSrv'), pr = $('#arcPer'), tot = new Map(); let allN = 0, allB = 0;
+  for (const [i, , n, b] of A.rows) { const o = tot.get(i) || { n: 0, b: 0 }; o.n += n; o.b += b; tot.set(i, o); allN += n; allB += b; }
+  if (arc.server === null) arc.server = A.servers.length === 1 ? A.servers[0] : '';
+  if (arc.server && !A.servers.includes(arc.server)) arc.server = '';
+  const cnt = o => `${o.n} demo${o.n === 1 ? '' : 's'} · ${mb(o.b)}`;
+  if (document.activeElement !== sv) { sv.innerHTML = `<option value="">All servers · ${cnt({ n: allN, b: allB })}</option>` + A.servers.map((x, i) => `<option value="${esc(x)}">${esc(x)} · ${cnt(tot.get(i) || { n: 0, b: 0 })}</option>`).join(''); sv.value = arc.server; }
+  const si = arc.server ? A.servers.indexOf(arc.server) : -1, months = new Map();
+  for (const [i, m, n, b] of A.rows) if (si < 0 || i === si) { const o = months.get(m) || { n: 0, b: 0 }; o.n += n; o.b += b; months.set(m, o); }
+  if (arc.period.startsWith('m:') && !months.has(arc.period.slice(2))) arc.period = 'all';
+  if (document.activeElement !== pr) {
+    const ms = [...months].sort((a, b) => b[0].localeCompare(a[0]));
+    pr.innerHTML = `<option value="all">All time</option><optgroup label="Played more than">${A.days.map(d => `<option value="older:${d}">${d} days ago</option>`).join('')}</optgroup>`
+      + (ms.length ? `<optgroup label="Played in">${ms.map(([m, o]) => `<option value="m:${esc(m)}">${esc(m)} · ${cnt(o)}</option>`).join('')}</optgroup>` : '');
+    pr.value = arc.period;
+  }
+  if (arc.key !== arcKey() || Date.now() - arc.at > 60e3) arcLook();
+  const L = arc.look && arc.key === arcKey() ? arc.look : null;
+  $('#arcLook').innerHTML = !L ? '<div class="row muted">looking…</div>' : !L.ok ? `<div class="row warn">${esc(L.msg || 'no')}</div>` : !L.n ? `<div class="row muted">no demo kept here of ${arc.server ? esc(arc.server) : 'any server'} for ${esc(L.pname)}</div>`
+    : `<div class="row"><b>${L.n} demo${L.n === 1 ? '' : 's'} · ${mb(L.bytes)}</b><span class="muted">played ${esc(L.from)}${L.to !== L.from ? ' – ' + esc(L.to) : ''} · the .zip ${mb(L.total)}</span><button type="button" class="primary" id="arcDl">⬇ Download as .zip</button></div>`
+      + (L.stays.pinned || L.stays.pending ? `<div class="row muted">when they are removed: ${arcStaysTxt(L.stays.pinned, L.stays.pending)}</div>` : '');
+  if ($('#arcDl')) $('#arcDl').onclick = () => arcMake({ server: arc.server || '', period: arc.period }, $('#arcDl'));
+  if (arc.arm && Date.now() - arc.armT > 8e3) arc.arm = '';
+  $('#arcList').innerHTML = A.list.length ? `<div class="row muted" style="margin-top:8px">The archives made here (30 days)${A.drop ? ` · ${A.drop} demo${A.drop === 1 ? '' : 's'} told to go in all` : ''}</div>` + A.list.map(a => {
+    const head = `<span class="u"><b>${a.server ? esc(a.server) : 'All servers'}</b> · ${esc(a.pname)} · ${a.n} demo${a.n === 1 ? '' : 's'} · ${mb(a.total)} <span class="muted">${a.from ? `played ${esc(a.from)}${a.to !== a.from ? ' – ' + esc(a.to) : ''} · ` : ''}made ${ago(a.at)}${a.by ? ' by ' + esc(a.by) : ''}</span></span>`;
+    const again = `<button type="button" data-arcdl="${esc(a.id)}">Download again</button>`, x = `<button type="button" data-arcx="${esc(a.id)}" title="Off this list (nothing is removed)">×</button>`;
+    const go = a.left + a.pending, ds = n => `${n} demo${n === 1 ? '' : 's'}`;
+    const kept = arcStaysTxt(a.pinned, a.pending);
+    const st = a.on ? `<span class="st warn">downloading: ${a.on.files} / ${a.on.n}</span>`
+      : a.removed ? (a.left ? `<span class="st warn">told to go ${ago(a.removed)}: ${a.left} left</span>` : `<span class="st ok">removed ${ago(a.removed)} - the rounds stay</span>`) + (kept ? `<span class="st muted">${kept}</span>` : '') + x
+      : a.sent ? (go ? `<span class="st ok">downloaded whole ${ago(a.sent)}</span><button type="button" class="danger" data-arcrm="${esc(a.id)}">${arc.arm === a.id ? `Click again: remove ${ds(go)}` : `Remove these ${ds(go)}`}</button>${a.pinned ? `<span class="st muted">${a.pinned} on the keep list stay${a.pinned === 1 ? 's' : ''}</span>` : ''}` : `<span class="st muted">downloaded whole · ${a.pinned ? 'its demos here are on the keep list' : 'none of its demos is here any more'}</span>`) + again + x
+      : a.cut ? `<span class="st warn">the download was cut ${ago(a.cut)}</span>${again}${x}`
+      : `<span class="st muted">not downloaded whole yet</span>${again}${x}`;
+    return `<div class="src arcrow">${head}${st}</div>`;
+  }).join('') : '';
+  for (const b of document.querySelectorAll('#arcList [data-arcdl]')) b.onclick = () => arcMake({ id: b.dataset.arcdl }, b);
+  for (const b of document.querySelectorAll('#arcList [data-arcx]')) b.onclick = () => act('demos-arc-forget', { id: b.dataset.arcx }, b);
+  for (const b of document.querySelectorAll('#arcList [data-arcrm]')) b.onclick = () => {
+    if (arc.arm !== b.dataset.arcrm) { arc.arm = b.dataset.arcrm; arc.armT = Date.now(); renderArc(); setTimeout(() => { if (arc.arm && Date.now() - arc.armT >= 8e3) { arc.arm = ''; renderArc(); } }, 8100); return; }
+    arc.arm = ''; act('demos-arc-remove', { id: b.dataset.arcrm }, b).then(() => { arc.at = 0; });
+  };
+}
+async function arcLook() {
+  if (arc.busy) return; arc.busy = true; const k = arcKey();
+  try { const j = await api('demos-arc-look', { server: arc.server || '', period: arc.period }); if (k === arcKey()) { arc.look = j; arc.key = k; arc.at = Date.now(); } }
+  catch (e) { if (k === arcKey()) { arc.look = { ok: false, msg: e.message }; arc.key = k; arc.at = Date.now(); } }
+  finally { arc.busy = false; }
+  if (S) renderArc();
+}
+// the archive made ready on the server, then downloaded through a hidden frame (its answer, when not the .zip, shown)
+async function arcMake(body, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const j = await api('demos-arc-make', body); if (!j.ok) { toast(j.msg || j.error || 'no', false); return; }
+    let f = $('#arcF');
+    if (!f) {
+      f = document.createElement('iframe'); f.id = 'arcF'; f.hidden = true; f.title = 'demos archive download'; document.body.appendChild(f);
+      f.onload = () => { let t = ''; try { t = f.contentDocument && f.contentDocument.body ? f.contentDocument.body.textContent : ''; } catch (e) { t = ''; } if (!t.trim()) return; let m = t; try { m = JSON.parse(t).error || t; } catch (e) { /* as it is */ } toast('The download did not start: ' + m, false); refresh(); };
+    }
+    f.src = '/admin/api/demos-arc-zip?t=' + encodeURIComponent(j.token) + '&n=' + Date.now();
+    toast(`Downloading ${j.n} demo${j.n === 1 ? '' : 's'} (${mb(j.total)}) - your browser's downloads show how far it is; once it has come down whole, "Remove these demos" shows below`);
+  } catch (e) { toast(e.message, false); }
+  finally { if (btn) btn.disabled = false; refresh(); setTimeout(refresh, 1500); }
+}
+$('#arcSrv').onchange = () => { arc.server = $('#arcSrv').value; arc.look = null; $('#arcSrv').blur(); render(); };
+$('#arcPer').onchange = () => { arc.period = $('#arcPer').value; arc.look = null; $('#arcPer').blur(); render(); };
 const dmVals = () => ({ ...(S?.demos?.policy?.keepDaysConf ? {} : { keepDays: +$('#dmDays').value }), maxGB: +$('#dmGB').value, keepHinted: $('#dmHint').checked, keepUnlisted: $('#dmUnl').checked, refetch: $('#dmRef').checked, refetchPerRun: +$('#dmRefN').value });
 $('#dmForm').addEventListener('input', () => { dmDirty = true; });
 $('#dmForm').addEventListener('submit', e => { e.preventDefault(); act('demos-set', dmVals(), e.submitter).then(j => { if (j && j.ok) { dmDirty = false; dmPreview = null; } }); });

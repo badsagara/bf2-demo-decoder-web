@@ -5,6 +5,26 @@ update the server does by itself whatever a version needs: decoding again when t
 every round up again when the round summaries changed (`SUM_V`), and the background analysis going over every round again
 when the hint rules changed (`HINTS_V`).
 
+## v285
+
+**Demos: download as an archive, then remove** (Sagara: «Може зробимо кнопку, вивантажити демо в архів, а потім видалити -
+і випадайка по серверу і по строку за який»). No decoder change (`89ed798d29`), the hint rules and the round summaries
+unchanged.
+
+- The admin page's card *Demos: what to keep* has a new part: a **Server** (or all servers) and a **Period** (all time,
+  played more than 7 / 14 / 30 / 60 / 90 / 180 / 365 days ago, or a month), each choice with how many demos are kept here
+  and how big they are; under them how many demos the choice has, the days they were played and the `.zip`'s size.
+- **⬇ Download as .zip**: one archive made on the server as it goes down, as the v275 download (nothing written on the
+  VPS; each demo as it is, a gzipped one unpacked), with `rounds.csv` - which round each file is (played, server, map,
+  players, kills, minutes, its link). The archives made here are listed under it for 30 days (`data/.demos-arc.json`):
+  downloading N / M, downloaded whole, cut.
+- **Remove these N demos** only once its archive has gone down whole (its last byte handed to the connection), and with
+  a second click (no browser question - some browsers never show one). Their rounds go into `data/.demos-drop.json`
+  and the decoding run starts: `ingest.mjs` removes those demos first (`demos.mjs`, why `archived` - whatever the days,
+  the GB limit and the hints say); their rounds stay. A demo on the keep list stays; one whose round waits to be decoded
+  again goes right after it; one downloaded again for a new decoder is removed again.
+- `backup.sh` keeps both new files. Docs: docs/admin-guide.md, server/INSTALL.md §21.
+
 ## v284
 
 **Inside an object: a grenade, a fence's end and a man lying down** (Sagara: «в цьому демо є підказка для адміністратора

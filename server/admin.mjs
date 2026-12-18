@@ -40,7 +40,7 @@ import { expandIndex, readPublicList } from './roundsidx.mjs';
 import { zipPlan, streamZip, gzSize } from './demozip.mjs';   // (v275: the demos of the rounds All rounds shows, as one .zip)
 import { statqKeeper, statqMeta, statqNicks, statqAsk } from './statq.mjs';   // (v244: the admins' statistics)
 import { SITE_FILE as HT_SITE_FILE, MINE_FILE as HT_MINE_FILE, siteSet as htSiteSet, pageSpec as htPageSpec, checkSet as htCheckSet, siteHv as htSiteHv, SHADOW_FILE as HT_SHADOW_FILE, shadowSet as htShadowSet, shadowKinds as htShadowKinds } from './hintcfg.mjs';   // (v227; v254 the hints in shadow)
-import { demoPolicy, demoPlan, hintRounds, sourceList, linkId, oldRounds, DEMOS_FILE, DEMOS_LAST_FILE, REFETCH_FILE } from './demos.mjs';
+import { demoPolicy, demoPlan, hintRounds, sourceList, linkId, oldRounds, dropList, playedAt, DEMOS_FILE, DEMOS_LAST_FILE, REFETCH_FILE, DROP_FILE } from './demos.mjs';   // (v285: dropList - archived on the admin page)
 import { ACCESS_FILE, GATE_FILE, SITE as ACC_SITE, GUEST_EXTRA as ACC_GUEST, CARDS as ACC_CARDS, guestsOf, userRights, normRights, normGuests, gateNeeded, siteRights, needOf, allowed, openPlaces } from './access.mjs';   // (v224)
 
 const conf = {};
@@ -526,7 +526,7 @@ function duAll() {
   for (const f of listDir(DATA).filter(f => /^old-/.test(f))) { const w = walk(path.join(DATA, f)); v.old = { n: (v.old?.n || 0) + w.n, b: (v.old?.b || 0) + w.b }; }
   duCache = { at: Date.now(), v }; return v;
 }
-const demoInputs = () => ({ rounds: index().rounds || [], hash: siteDecoder().hash, hints: hintRounds(DATA), source: sourceList(DATA) });
+const demoInputs = () => ({ rounds: index().rounds || [], hash: siteDecoder().hash, hints: hintRounds(DATA), source: sourceList(DATA), drop: dropList(DATA) });
 function planOut(plan) {
   const by = {}; for (const x of plan.remove) by[x.why] = (by[x.why] || 0) + 1;
   return { n: plan.remove.length, bytes: plan.remove.reduce((s, x) => s + x.bytes, 0), by, back: plan.back, kept: plan.kept, demos: plan.demos, total: plan.bytes, after: plan.after, over: plan.over,
@@ -542,7 +542,8 @@ function demoState() {
     keep: Object.entries(P.keep).map(([n, at]) => ({ name: n, at, here: byName.has(linkId(n)) })),
     du: duAll(), plan: planOut(plan), gone: gone.length, back, hints: { alive: I.hints.alive, at: I.hints.at, rounds: I.hints.rounds.size },
     source: I.source.size, refetch: rf ? { want: (rf.want || []).length, at: rf.at } : null, last: readJson(path.join(DATA, DEMOS_LAST_FILE), null),
-    autoclean: opt('BF2R_RAW_AUTOCLEAN', '1') !== '0', minFree: (+opt('BF2R_MIN_FREE_GB', '3') || 0) * 2 ** 30
+    autoclean: opt('BF2R_RAW_AUTOCLEAN', '1') !== '0', minFree: (+opt('BF2R_MIN_FREE_GB', '3') || 0) * 2 ** 30,
+    arc: arcState()   // (v285)
   };
 }
 const demoFields = (b, P) => {
@@ -588,6 +589,135 @@ function copiesDelete() {
   const sz = bytes >= 2 ** 30 ? (bytes / 2 ** 30).toFixed(1) + ' GB' : Math.round(bytes / 2 ** 20) + ' MB';
   duCache.at = 0; log('copies of rounds removed:', n, 'files,', sz);
   return { ok: true, msg: `${n} file${n === 1 ? '' : 's'} removed (${sz}); the links to those copies still open the same rounds` };
+}
+
+// ---------- (v285, Sagara: "кнопку, вивантажити демо в архів, а потім видалити - і випадайка по серверу і по строку") ----------
+// The Demos card: a game server (or all) and a period (all, older than N days, a month) -> the demos kept here as one .zip
+// (demozip.mjs, as All rounds' ⬇ Demos: streamed, nothing kept on the disk) with rounds.csv (which round each demo is);
+// once it has gone down whole, "Remove these demos" puts its rounds into data/.demos-drop.json and starts ingest.mjs,
+// which removes their demos (demos.mjs: whatever the days and the limit say; the keep list still wins, a round waiting to
+// be decoded again goes after it) - their rounds stay. The archives made here, with who made them, when one went down
+// whole and when its demos were told to go: data/.demos-arc.json (kept 30 days, so a restart of this script loses none).
+const ARC_FILE = path.join(DATA, '.demos-arc.json'), ARC_KEEP_D = 30, ARC_MAX = 30, ARC_DAYS = [7, 14, 30, 60, 90, 180, 365];
+const ARC_ON = new Map();   // archive id -> { files, n } while it goes down
+const srvOfR = r => r.sum?.server || r.server || '?';
+const monthOf = r => { const at = playedAt(r); return at ? new Date(at).toISOString().slice(0, 7) : '?'; };
+const arcSlug = x => String(x || '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '');
+function arcRecords() { const j = readJson(ARC_FILE, null), now = Date.now(); return (Array.isArray(j?.list) ? j.list : []).filter(a => a && a.id && now - (Date.parse(a.at) || 0) < ARC_KEEP_D * 86400e3); }
+const arcSave = L => writeJson(ARC_FILE, { list: L.slice(-ARC_MAX) });
+function arcMark(id, o) { const L = arcRecords(), a = L.find(x => x.id === id); if (!a) return null; Object.assign(a, o); for (const k of Object.keys(o)) if (o[k] === undefined) delete a[k]; arcSave(L); return a; }
+// the period: 'all', 'older:N' (by when the round was played), 'm:YYYY-MM'
+function arcPeriod(p) {
+  p = String(p || 'all'); let m;
+  if (p === 'all') return { key: p, label: 'all', name: 'all time', ok: () => true };
+  if ((m = /^older:(\d{1,4})$/.exec(p)) && +m[1] > 0) { const d = +m[1], cut = Date.now() - d * 86400e3; return { key: p, label: `older-than-${d}d`, name: `older than ${d} days`, ok: r => playedAt(r) < cut }; }
+  if ((m = /^m:(\d{4}-\d{2})$/.exec(p))) { const M = m[1]; return { key: p, label: M, name: M, ok: r => monthOf(r) === M }; }
+  return null;
+}
+// a demo kept here as it goes into the archive (a .gz unpacked: its size from its last bytes); null: not here
+function arcFile(r, used) {
+  const root = path.join(DATA, 'demos') + path.sep, f = r.demo ? path.resolve(DATA, r.demo) : ''; if (!f.startsWith(root)) return null;
+  let st; try { st = fs.statSync(f); } catch (e) { return null; } if (!st.isFile()) return null;
+  const gz = /\.gz$/i.test(f); let size = st.size; if (gz) { try { size = gzSize(f); } catch (e) { size = null; } if (size == null) return null; }
+  let entry = path.basename(f).replace(/\.gz$/i, ''); if (!/\.bf2demo$/i.test(entry)) entry += '.bf2demo';
+  for (let k = 2; used.has(entry.toLowerCase()); k++) entry = entry.replace(/(?: \(\d+\))?\.bf2demo$/i, ` (${k}).bf2demo`);
+  used.add(entry.toLowerCase());
+  return { name: entry, file: f, gz, fsize: st.size, size, mtimeMs: st.mtimeMs, round: r };
+}
+// the demos kept here of a server ('' = every one) and a period - or (names) of those rounds; oldest first
+function arcPick({ server = '', period = 'all', names = null }) {
+  const R = index().rounds || [], used = new Set(), files = [];
+  let P = null, L;
+  if (names) { const want = new Set(names); L = R.filter(r => want.has(r.name)); }
+  else {
+    P = arcPeriod(period); if (!P) return { ok: false, msg: 'which period?' };
+    server = String(server || ''); if (server && !R.some(r => srvOfR(r) === server)) return { ok: false, msg: 'no such server' };
+    L = R.filter(r => r.demo && (!server || srvOfR(r) === server) && P.ok(r));
+  }
+  L = L.slice().sort((a, b) => playedAt(a) - playedAt(b) || a.name.localeCompare(b.name));
+  for (const r of L) { const e = arcFile(r, used); if (e) files.push(e); }
+  return { ok: true, P, server, files };
+}
+// rounds.csv in the archive: which round each demo is
+function arcCsv(files) {
+  const D = opt('BF2R_DOMAIN', '').trim(), q = v => { const t = String(v ?? ''); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const L = [['file', 'round', 'played (UTC)', 'server', 'map', 'players', 'kills', 'minutes', 'link'].join(',')];
+  for (const e of files) { const r = e.round, m = r.sum || {}; L.push([e.name, linkId(r.name), m.date || '', srvOfR(r), m.map || '', m.players ?? '', m.kills ?? '', m.duration ? Math.round(m.duration / 60) : '', D ? `https://${D}/r/${encodeURIComponent(linkId(r.name))}` : ''].map(q).join(',')); }
+  return L.join('\r\n') + '\r\n';
+}
+// what of them stays when they are told to go: on the keep list; waiting to be decoded again (goes after it)
+function arcStays(files) {
+  const pin = new Set(Object.keys(demoPolicy(DATA, opt).keep || {}).map(linkId)), hash = siteDecoder().hash; let pinned = 0, pending = 0;
+  for (const e of files) { if (pin.has(linkId(e.round.name))) pinned++; else if (hash && e.round.decoder && e.round.decoder !== hash) pending++; }
+  return { pinned, pending };
+}
+const arcItems = (files, csv) => [...files, { name: 'rounds.csv', mtimeMs: Date.now(), text: csv }];
+function arcSummary(K) {
+  const F = K.files, at = F.map(e => playedAt(e.round)).filter(Boolean);
+  return { n: F.length, bytes: F.reduce((a, e) => a + e.size, 0), total: F.length ? zipPlan(arcItems(F, arcCsv(F))).total : 0, from: at.length ? new Date(Math.min(...at)).toISOString().slice(0, 10) : null, to: at.length ? new Date(Math.max(...at)).toISOString().slice(0, 10) : null, stays: arcStays(F) };
+}
+// what is in it (the card shows it as the server and the period are chosen)
+function arcLook(b) {
+  const K = arcPick(b); if (!K.ok) return K;
+  return { ok: true, server: K.server, period: K.P.key, pname: K.P.name, ...arcSummary(K) };
+}
+// make it ready to download (a token for 15 min, demosZip): a new archive (server, period), or one made before (id: the
+// same rounds, those whose demo is still here - after a download that was cut)
+function arcMake(b, s) {
+  const who = isOwnerS(s) ? 'owner' : s.user, L = arcRecords();
+  let a = b.id ? L.find(x => x.id === String(b.id)) : null; if (b.id && !a) return { ok: false, msg: 'that archive is no longer listed: choose the server and the period again' };
+  if (a && a.removed) return { ok: false, msg: 'its demos were already told to go' };
+  if (a && ARC_ON.has(a.id)) return { ok: false, msg: 'it is going down now' };
+  const K = a ? arcPick({ names: a.names }) : arcPick(b); if (!K.ok) return K;
+  if (!K.files.length) return { ok: false, msg: a ? 'none of its demos is here any more' : 'no demo kept here for that server and period' };
+  if (K.files.length > DZ_NAMES) return { ok: false, msg: `${K.files.length} demos: at most ${DZ_NAMES} in one archive - choose a shorter period` };
+  if (DZ.busy.has(s.h)) return { ok: false, msg: 'another download of demos is still going for this login: wait for it to finish' };
+  const sum = arcSummary(K), csv = arcCsv(K.files), now = new Date().toISOString();
+  if (!a) { a = { id: crypto.randomBytes(6).toString('hex'), at: now, by: who, server: K.server, period: K.P.key, pname: K.P.name }; L.push(a); }
+  Object.assign(a, { names: K.files.map(e => e.round.name), n: sum.n, bytes: sum.bytes, total: sum.total, from: sum.from, to: sum.to, made: now }); delete a.sent; delete a.cut;
+  arcSave(L);
+  const label = [arcSlug(a.server).slice(0, 32) || 'all-servers', a.period === 'all' ? 'all' : arcPeriod(a.period)?.label || 'demos'].join('-');
+  const t = Date.now(); for (const [k, v] of DZ.tokens) if (v.h === s.h || t - v.at > DZ_TTL) DZ.tokens.delete(k);
+  const token = crypto.randomBytes(18).toString('base64url');
+  DZ.tokens.set(token, { h: s.h, files: K.files, missing: [], other: [], extra: [{ name: 'rounds.csv', mtimeMs: t, text: csv }], label, at: t, arc: a.id });
+  log(`demos archive ${a.id} by ${who}: ${a.server || 'every server'}, ${a.pname}: ${sum.n} demos, ${(sum.total / 2 ** 20).toFixed(0)} MB`);
+  return { ok: true, token, id: a.id, n: sum.n, bytes: sum.bytes, total: sum.total };
+}
+// its demos go: the archive went down whole; ingest.mjs removes them (started now)
+async function arcRemove(b, s) {
+  const L = arcRecords(), a = L.find(x => x.id === String(b.id || ''));
+  if (!a) return { ok: false, msg: 'that archive is no longer listed' };
+  if (a.removed) return { ok: false, msg: 'already told to go' };
+  if (!a.sent) return { ok: false, msg: 'the archive has not gone down whole yet: download it first' };
+  const f = path.join(DATA, DROP_FILE), cur = dropList(DATA), live = new Set((index().rounds || []).map(r => r.name)), now = new Date().toISOString();
+  for (const n of [...cur.keys()]) if (!live.has(n)) cur.delete(n);   // (rounds no longer on the site: nothing to remove)
+  for (const n of a.names || []) if (!cur.has(n)) cur.set(n, now);
+  writeJson(f, { rounds: Object.fromEntries(cur) });
+  a.removed = now; a.removedBy = isOwnerS(s) ? 'owner' : s.user; arcSave(L); duCache.at = 0;
+  const F = arcPick({ names: a.names }).files, st = arcStays(F), go = F.length - st.pinned;
+  log(`demos archive ${a.id}: its demos told to go by ${a.removedBy} (${go} here${st.pinned ? `, ${st.pinned} on the keep list stay` : ''})`);
+  const u = await startUnit('ingest');
+  const stay = [st.pinned ? `${st.pinned} on the keep list stay${st.pinned === 1 ? 's' : ''}` : '', st.pending ? `${st.pending} of them after ${st.pending === 1 ? 'it is' : 'they are'} decoded again` : ''].filter(Boolean).join(', ');
+  return { ok: true, msg: `${go} demo${go === 1 ? '' : 's'} go${go === 1 ? 'es' : ''} ${u.ok ? 'now (decoding run started)' : 'with the next decoding run (within 2 min)'} - their rounds stay${stay ? ' · ' + stay : ''}` };
+}
+function arcForget(b) {
+  const L = arcRecords(), i = L.findIndex(x => x.id === String(b.id || '')); if (i < 0) return { ok: false, msg: 'not listed' };
+  if (ARC_ON.has(L[i].id)) return { ok: false, msg: 'it is going down now' };
+  L.splice(i, 1); arcSave(L); return { ok: true, msg: 'off the list' };
+}
+// for the card: the demos kept here by server and month (the choices), the archives made here (newest first)
+function arcState() {
+  const R = index().rounds || [], rows = new Map(), byName = new Map(R.map(r => [r.name, r]));
+  for (const r of R) { if (!r.demo) continue; const sv = srvOfR(r), m = monthOf(r), k = sv + '\n' + m, o = rows.get(k) || { sv, m, n: 0, b: 0 }; o.n++; o.b += r.bytes || 0; rows.set(k, o); }
+  const servers = [...new Set([...rows.values()].map(o => o.sv))].sort((a, b) => a.localeCompare(b)), si = new Map(servers.map((x, i) => [x, i]));
+  const pin = new Set(Object.keys(demoPolicy(DATA, opt).keep || {}).map(linkId)), hash = siteDecoder().hash;
+  const list = arcRecords().slice(-8).reverse().map(a => {
+    // its demos still here: to go, on the keep list (they stay), waiting to be decoded again (they go after it)
+    const on = ARC_ON.get(a.id); let left = 0, pinned = 0, pending = 0;
+    for (const n of a.names || []) { const r = byName.get(n); if (!r?.demo) continue; if (pin.has(linkId(n))) pinned++; else if (hash && r.decoder && r.decoder !== hash) pending++; else left++; }
+    return { id: a.id, at: a.at, by: a.by, server: a.server, pname: a.pname, n: a.n, bytes: a.bytes, total: a.total, from: a.from, to: a.to, sent: a.sent || null, cut: a.cut || null, removed: a.removed || null, left, pinned, pending, on: on ? { files: on.files, n: on.n } : null };
+  });
+  return { servers, rows: [...rows.values()].map(o => [si.get(o.sv), o.m, o.n, o.b]), days: ARC_DAYS, list, drop: dropList(DATA).size };
 }
 
 // (v153) the round posts (notify.mjs): where to, with the secrets shown only by their last 4 characters. (v194) Each
@@ -1075,7 +1205,7 @@ function demosPrep(b, s) {
   return { ok: true, token, n: files.length, bytes: files.reduce((a, x) => a + x.size, 0), total: zipPlan(items).total, missing: missing.length, other: other.length, busy: DZ.busy.has(s.h) };
 }
 function dzItems(T) {
-  const L = [...T.files];
+  const L = [...T.files, ...(T.extra || [])];   // (v285: rounds.csv of an archive made on the Demos card)
   if (T.missing.length || T.other.length) L.push({ name: 'not-in-this-archive.txt', mtimeMs: Date.now(), text: [
     `${T.files.length} demo${T.files.length === 1 ? '' : 's'} in this archive.`, '',
     ...(T.missing.length ? [`Rounds without their demo here (${T.missing.length}):`, ...T.missing.map(([n, why]) => `  ${n} - ${why}`), ''] : []),
@@ -1093,12 +1223,15 @@ function demosZip(req, res, s, t) {
   res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${name}"`, 'Content-Length': P.total, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Accel-Buffering': 'no' });
   if (req.method === 'HEAD') return res.end();
   DZ.busy.set(s.h, Date.now()); let gone = false; res.on('close', () => { gone = true; });
-  const who = isOwnerS(s) ? 'the owner' : s.user, t0 = Date.now();
-  log(`demos zip for ${who}: ${T.files.length} demos, ${(P.total / 1048576).toFixed(0)} MB`);
-  streamZip(res, P, { crcs: DZ.crcs, gone: () => gone || res.destroyed })
-    .then(() => { res.end(); log(`demos zip for ${who}: sent in ${Math.round((Date.now() - t0) / 1000)} s`); })
-    .catch(e => { if (!gone) log(`demos zip for ${who} cut:`, e.message); res.destroy(); })
-    .finally(() => DZ.busy.delete(s.h));
+  const who = isOwnerS(s) ? 'the owner' : s.user, t0 = Date.now(), A = T.arc ? { files: 0, n: T.files.length } : null;
+  if (A) { ARC_ON.set(T.arc, A); arcMark(T.arc, { sent: undefined, cut: undefined }); }   // (v285: an archive of the Demos card - how far, then whole or cut)
+  log(`demos zip for ${who}: ${T.files.length} demos, ${(P.total / 1048576).toFixed(0)} MB${A ? ' (archive ' + T.arc + ')' : ''}`);
+  streamZip(res, P, { crcs: DZ.crcs, gone: () => gone || res.destroyed, onFile: A ? () => { A.files++; } : null })
+    // (v285) whole: its last bytes handed on to the connection ('finish') - the client going away before is a cut one
+    .then(() => new Promise(ok => { let done = false; const fin = w => { if (!done) { done = true; ok(w); } }; res.end(() => fin(true)); if (res.destroyed) fin(res.writableFinished); else res.once('close', () => setImmediate(() => fin(res.writableFinished))); }))
+    .then(whole => { log(`demos zip for ${who}: ${whole ? 'sent' : 'cut at its end'} in ${Math.round((Date.now() - t0) / 1000)} s`); if (A) arcMark(T.arc, whole ? { sent: new Date().toISOString() } : { cut: new Date().toISOString() }); })
+    .catch(e => { if (!gone) log(`demos zip for ${who} cut:`, e.message); res.destroy(); if (A) arcMark(T.arc, { cut: new Date().toISOString() }); })
+    .finally(() => { DZ.busy.delete(s.h); if (A) ARC_ON.delete(T.arc); });
 }
 const PAGE = path.join(HERE, 'admin.html'), LOGIN_PAGE = path.join(HERE, 'login.html');
 const noStore = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -1218,6 +1351,7 @@ const server = http.createServer(async (req, res) => {
     if (what === 'state' && req.method === 'GET') { const S = await state(own ? null : R.cards); if (S.notify) S.notify = notifyFor(S.notify, s); S.me = { user: own ? 'owner' : s.user, owner: own, cards: own ? ACC_CARDS.map(([k]) => k) : Object.keys(R.cards), servers: R.servers }; return send(res, 200, S); }
     if (what === 'log' && req.method === 'GET') return card('log') ? send(res, 200, await journal(url.searchParams.get('unit') || 'all', +url.searchParams.get('n'))) : no();
     if (what === 'analysis-file' && (req.method === 'GET' || req.method === 'HEAD')) return card('analysis') ? sendArchive(req, res, url.searchParams.get('name')) : no();
+    if (what === 'demos-arc-zip' && (req.method === 'GET' || req.method === 'HEAD')) return card('demos') ? demosZip(req, res, s, url.searchParams.get('t')) : no();   // (v285)
     if (req.method !== 'POST') return send(res, 405, { error: 'method' });
     const b = await bodyOf(req);
     if (what === 'start') { const u = String(b.unit); return card('services') || (u === 'ingest' && (card('demos') || card('decode'))) ? send(res, 200, await startUnit(u)) : no(); }
@@ -1245,6 +1379,13 @@ const server = http.createServer(async (req, res) => {
     if (what === 'demos-preview') return send(res, 200, demosPreview(b));
     if (what === 'demos-keep') return send(res, 200, demosKeep(b));
     if (what === 'copies-delete') return send(res, 200, copiesDelete());
+    if (['demos-arc-look', 'demos-arc-make', 'demos-arc-remove', 'demos-arc-forget'].includes(what)) {   // (v285: download as an archive, then remove)
+      if (!card('demos')) return no();
+      if (what === 'demos-arc-look') return send(res, 200, arcLook(b || {}));
+      if (what === 'demos-arc-make') return send(res, 200, arcMake(b || {}, s));
+      if (what === 'demos-arc-remove') return send(res, 200, await arcRemove(b || {}, s));
+      return send(res, 200, arcForget(b || {}));
+    }
     if (what === 'analysis') return card('analysis') ? send(res, 200, await analysisAct(b)) : no();
     if (['user-set', 'user-remove', 'access-set'].includes(what) && !own) return no("the accounts and the site's access are the owner's");
     if (what === 'user-set') return send(res, 200, userSet(b));

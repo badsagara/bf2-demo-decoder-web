@@ -1213,6 +1213,10 @@ looks at every round again by itself (Inside an object: no hand grenades, the ki
 breakable objects nor shapes bullets go through, a man lying down looked at at his head; Inside an object, long: not
 those shapes either). No new threshold. Nothing to do.
 
+(v285) No decoder change (`89ed798d29`), the hint rules and the round summaries unchanged. The admin page's card *Demos:
+what to keep* can download the demos of a server and a period as one `.zip` and then remove them (§21); `admin.mjs`
+restarts by itself, `ingest.mjs` reads the new `data/.demos-drop.json` (no file: nothing changes). Nothing to do.
+
 ### The hints' thresholds: the site's and each admin's own (v227)
 
 Every threshold of the hints (208 of 65 hints since v267: times, angles, distances, counts, odds) can be set from the site's page:
@@ -1335,6 +1339,21 @@ is room.
 New service files in `data/`: `.demos.json` (the settings), `.demos-last.json` (what went last time and in all),
 `.source-list.json` (which demos each page offers now), `.refetch.json` / `.refetch-done.json` (what to download again),
 `.hint-rounds.json` (rounds with hints from the analysis). The web server doesn't serve `data/.*`.
+
+(v285) **Download as an archive, then remove** — the same card: a **Server** (or all) and a **Period** (all time, played
+more than 7-365 days ago, or a month) → how many demos and GB → **⬇ Download as .zip** (`admin.mjs`: `demos-arc-look`,
+`demos-arc-make`, then `GET demos-arc-zip?t=…`, made as it goes by `demozip.mjs` as the v275 download, with `rounds.csv`).
+`admin.mjs` notes when the archive's last byte has gone to the connection (`.demos-arc.json`: the archives made here, who
+made them, *sent* / *cut*, kept 30 days); only then does the row offer **Remove these N demos** (two clicks). That puts
+its rounds into `data/.demos-drop.json` and starts `bf2replay-ingest`, whose step 3 removes their demos first of all
+(`demos.mjs`, why `archived`: whatever the days, the limit and the hints say; the Keep list still wins; a round still to be
+decoded again goes right after). Their rounds stay. A demo downloaded again for a new decoder (the box above) is removed
+again the same way. Both files go into the weekly backup.
+
+```bash
+journalctl -u bf2replay-admin --since today | grep -i "demos archive\|demos zip"   # made, sent / cut, told to go
+journalctl -u bf2replay-ingest --since today | grep -i "archived"                  # demos removed: N (… archived on the admin page)
+```
 
 ```bash
 journalctl -u bf2replay-ingest --since today | grep -i "demos removed\|decode again"

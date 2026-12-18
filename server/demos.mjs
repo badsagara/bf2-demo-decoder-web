@@ -14,13 +14,16 @@
 //                page still lists it (fetch.mjs: data/.source-list.json, data/.refetch.json), decoded, and its demo goes
 //                again; refetchPerRun at a time
 //   keep         { round name: when }: demos kept whatever the rest says (the admin page's list)
+// (v285) and data/.demos-drop.json { rounds: { round name: when } }: the demos the admin page's "Download as an archive,
+// then remove" took down whole as a .zip and was told to remove - they go whatever the days and the limit say (the keep
+// list still wins; one waiting to be decoded again goes after it); a demo downloaded again for a new decoder goes again
 // Never removed: a demo of a round made by an older decoder (it is decoded again from it first). Removed first: those
 // whose page still lists them (they can come back), those the analysis found nothing in, the oldest.
 // ingest.mjs removes them (after decoding, every run); the admin page shows the same plan before it is saved.
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const DEMOS_FILE = '.demos.json', HINT_ROUNDS_FILE = '.hint-rounds.json', SOURCE_LIST_FILE = '.source-list.json', REFETCH_FILE = '.refetch.json', DEMOS_LAST_FILE = '.demos-last.json';
+export const DEMOS_FILE = '.demos.json', HINT_ROUNDS_FILE = '.hint-rounds.json', SOURCE_LIST_FILE = '.source-list.json', REFETCH_FILE = '.refetch.json', DEMOS_LAST_FILE = '.demos-last.json', DROP_FILE = '.demos-drop.json';
 export const DEMO_DEFAULTS = { keepDays: 0, maxGB: 0, keepHinted: true, keepUnlisted: true, refetch: true, refetchPerRun: 20 };
 const GB = 2 ** 30, DAY = 86400e3, ANALYSIS_ALIVE = 3 * DAY;
 const readJson = (f, d = null) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
@@ -48,13 +51,19 @@ export function sourceList(DATA) {
   for (const h of Object.values(j?.hosts || {})) for (const [f, u] of Object.entries(h.files || {})) out.set(f, u);
   return out;
 }
-const playedAt = r => { const d = Date.parse(String(r.sum?.date || '').replace(' ', 'T') + 'Z'); return Number.isFinite(d) ? d : Date.parse(r.added || '') || 0; };
+// (v285) the demos to remove after their archive was downloaded: Map(round name -> when it was asked)
+export function dropList(DATA) {
+  const j = readJson(path.join(DATA, DROP_FILE), null);
+  return new Map(Object.entries(j?.rounds && typeof j.rounds === 'object' ? j.rounds : {}));
+}
+export const playedAt = r => { const d = Date.parse(String(r.sum?.date || '').replace(' ', 'T') + 'Z'); return Number.isFinite(d) ? d : Date.parse(r.added || '') || 0; };
 
 // what goes now. rounds: the full list (with demo, bytes, decoder, sum); has(name): the demo file is there (default: the
 // round says so); emergency: bytes to free whatever the settings say (a nearly full disk) - then also the recent and
 // hinted ones, oldest first (never the kept list nor a round waiting to be decoded again)
-export function demoPlan({ rounds, policy, hash, hints, source, has = r => !!r.demo, emergency = 0, now = Date.now() }) {
-  const P = policy, H = hints || { alive: false, rounds: new Map() }, S = source || new Map(), pin = new Set(Object.keys(P.keep || {}).map(linkId));
+// drop (v285): the rounds whose demo was archived and is to go (dropList) - first of all, whatever the settings
+export function demoPlan({ rounds, policy, hash, hints, source, drop, has = r => !!r.demo, emergency = 0, now = Date.now() }) {
+  const P = policy, H = hints || { alive: false, rounds: new Map() }, S = source || new Map(), pin = new Set(Object.keys(P.keep || {}).map(linkId)), D = drop || new Map(), arch = [];
   const cut = P.keepDays > 0 ? now - P.keepDays * DAY : -Infinity;
   const why = { pinned: 0, pending: 0, recent: 0, hinted: 0, waiting: 0, unlisted: 0 }, free = [], recent = [], hinted = [], waiting = [], unl = [];
   let total = 0, n = 0;
@@ -63,6 +72,7 @@ export function demoPlan({ rounds, policy, hash, hints, source, has = r => !!r.d
     const b = r.bytes || 0, at = playedAt(r), o = { r, name: r.name, bytes: b, at, back: S.has(r.name) }; total += b; n++;
     if (pin.has(linkId(r.name))) { why.pinned++; continue; }
     if (hash && r.decoder && r.decoder !== hash) { why.pending++; continue; }
+    if (D.has(r.name)) { arch.push(o); continue; }   // (v285: archived on the admin page)
     const hk = H.rounds.get(r.name);
     if (P.keepHinted && hk && hk.length) { why.hinted++; hinted.push(o); continue; }
     if (P.keepDays > 0 && at >= cut) { why.recent++; recent.push(o); continue; }   // (0 days: none is kept for being recent)
@@ -74,6 +84,7 @@ export function demoPlan({ rounds, policy, hash, hints, source, has = r => !!r.d
   free.sort(order); waiting.sort(order); recent.sort((a, b) => a.at - b.at); hinted.sort((a, b) => a.at - b.at);
   const out = []; let left = total;
   const take = (o, w) => { out.push({ name: o.name, bytes: o.bytes, at: o.at, back: o.back, why: w }); left -= o.bytes; };
+  for (const o of arch.sort((a, b) => a.at - b.at)) take(o, 'archived');
   // (older than keepDays, nothing keeps it; v226: unless no page lists it - then only the limit or the disk takes it)
   if (P.keepDays > 0) for (const o of free) { if (P.keepUnlisted && !o.back) { why.unlisted++; unl.push(o); } else take(o, 'age'); }
   const rest = P.keepDays > 0 ? unl : free.slice();

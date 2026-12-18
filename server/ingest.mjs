@@ -29,7 +29,7 @@ import os from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { expandIndex, readPublicList, writeRoundLists, SUM_V } from './roundsidx.mjs';   // (v231: SUM_V there, for digest.mjs too)
 import { sameRules } from './decoders.mjs';   // (v229)
-import { demoPolicy, demoPlan, hintRounds, sourceList, refetchWanted, REFETCH_FILE, DEMOS_LAST_FILE } from './demos.mjs';
+import { demoPolicy, demoPlan, hintRounds, sourceList, refetchWanted, dropList, REFETCH_FILE, DEMOS_LAST_FILE } from './demos.mjs';
 
 // ---------- settings ----------
 const conf = {};
@@ -1187,7 +1187,8 @@ async function main() {
     }
     if (idx.reprocess) { const P = idx.reprocess; delete idx.reprocess; changed = true; writeProgress({ ...P, left: 0, end: new Date().toISOString() }); }   // (the tag: done)
   }
-  // 3. (v186, demos.mjs) the demos that go: older than the admin page's days, over its limit (the least needed first), on
+  // 3. (v186, demos.mjs) the demos that go: (v285) those archived on the admin page first (data/.demos-drop.json),
+  // then older than the admin page's days, over its limit (the least needed first), on
   // a nearly full disk (under BF2R_MIN_FREE_GB + 2 GB free, BF2R_RAW_AUTOCLEAN: until 2 GB more than that are free - so new
   // rounds keep coming; fetch.mjs stops downloading under BF2R_MIN_FREE_GB). Never one the admin page keeps, nor one of a
   // round made by an older decoder (decoded again from it first). Their rounds stay and open as before; the page offers
@@ -1195,7 +1196,7 @@ async function main() {
   { const free = () => { try { const st = fs.statfsSync(DATA); return st.bavail * st.bsize; } catch (e) { return Infinity; } };
     const P = demoPolicy(DATA, opt), H = hintRounds(DATA), S = sourceList(DATA), has = r => !!r.demo && fs.existsSync(path.join(DIRS.demos, r.name));
     const short = RAW_AUTOCLEAN && MIN_FREE > 0 ? Math.max(0, MIN_FREE + 2 * 2 ** 30 - free()) : 0;
-    const plan = demoPlan({ rounds: idx.rounds, policy: P, hash: dec.hash, hints: H, source: S, has, emergency: short });
+    const plan = demoPlan({ rounds: idx.rounds, policy: P, hash: dec.hash, hints: H, source: S, drop: dropList(DATA), has, emergency: short });   // (v285: drop - archived on the admin page)
     const LF = path.join(DATA, DEMOS_LAST_FILE); let last = null; try { last = JSON.parse(fs.readFileSync(LF, 'utf8')); } catch (e) {}
     if (plan.over !== !!last?.over) {   // (said once, when it starts or stops being so)
       if (plan.over) log(`the demos kept (recent ${plan.kept.recent}, with hints ${plan.kept.hinted}, on the keep list ${plan.kept.pinned}, to decode again ${plan.kept.pending}) take more than the ${P.maxGB} GB limit`);
@@ -1207,7 +1208,7 @@ async function main() {
         const r = idx.rounds.find(q => q.name === x.name); if (!r) continue;
         try { const f = path.join(DIRS.demos, r.name), b = sizeOf(f); fs.unlinkSync(f); delete r.demo; changed = true; n++; bytes += b; by[x.why] = (by[x.why] || 0) + 1; } catch (e) { log('demo not removed:', x.name, '-', e.message); }
       }
-      const W = { age: `older than ${P.keepDays} days`, limit: `over the ${P.maxGB} GB limit`, disk: 'the disk nearly full' };
+      const W = { age: `older than ${P.keepDays} days`, limit: `over the ${P.maxGB} GB limit`, disk: 'the disk nearly full', archived: 'archived on the admin page' };
       log(`demos removed: ${n} (${bytes >= 2 ** 30 ? (bytes / 2 ** 30).toFixed(1) + ' GB' : Math.round(bytes / 2 ** 20) + ' MB'}; ${Object.entries(by).map(([k, v]) => `${v} ${W[k]}`).join(', ')}; ${plan.back} can be downloaded again from their page) - their rounds stay`);
       writeJsonF(LF, { at: new Date().toISOString(), n, bytes, by, back: plan.back, names: plan.remove.slice(0, 20).map(x => x.name), free: free(), over: plan.over, total: (last?.total || 0) + n, totalBytes: (last?.totalBytes || 0) + bytes });
     }
